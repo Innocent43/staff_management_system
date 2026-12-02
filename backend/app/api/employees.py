@@ -21,6 +21,7 @@ def employee_to_dict(profile: EmployeeProfile)->dict:
     return {
         "id": profile.id,
         "staff_code": profile.staff_code,
+        "job_title": profile.job_title,
         "wage_type": profile.wage_type,
         "wage_rate": profile.wage_rate,
         "start_date": profile.start_date,

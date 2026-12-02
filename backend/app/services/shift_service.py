@@ -6,6 +6,7 @@ from app.models.attendance_event import AttendanceEvent
 from app.models.employee_profile import EmployeeProfile
 from app.models.enums import EventType
 from app.schemas.attendance import ShiftOut
+from app.services.storage_service import generate_image_url
 
 
 def scheduled_shift_date(profile: EmployeeProfile, moment: datetime) -> date:
@@ -133,6 +134,11 @@ def _make_shift(
     return ShiftOut(
         employee_id=profile.id,
         employee_name=profile.membership.user.full_name,
+        profile_image_url=(
+    generate_image_url(profile.membership.user.profile_image_key)
+    if profile.membership.user.profile_image_key
+    else None
+),
         clock_in=clock_in,
         clock_out=clock_out,
         duration_minutes=duration_minutes,

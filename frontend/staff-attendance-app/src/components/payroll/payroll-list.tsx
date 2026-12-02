@@ -16,8 +16,11 @@ import { usePaySummaries } from "@/hooks/use-payroll";
 import { formatDuration, formatMoney, formatPeriod } from "@/lib/format";
 import { pageParams, splitPage } from "@/lib/pagination";
 import type { PayListParams, PayStatus } from "@/types/payroll";
+import { Avatar } from "@/components/ui/avatar";
+
 
 import { PayExportButton } from "./pay-export-button";
+
 
 type Filters = {
   status: PayStatus | "";
@@ -151,15 +154,20 @@ function PayrollTable({ params, page, onPageChange }: TableProps) {
         >
           {rows.map((summary) => (
             <tr key={summary.id} className="border-t border-navy-100">
-              <td className="px-4 py-3">
-                <Link
-                  href={`/dashboard/payroll/${summary.id}`}
-                  className="font-medium text-navy-900 hover:underline"
-                >
-                  {summary.employee_name}
-                </Link>
-              </td>
-              <td className="whitespace-nowrap px-4 py-3">
+             <td className="px-4 py-3">
+  <Link
+    href={`/dashboard/payroll/${summary.id}`}
+    className="flex items-center gap-2 font-medium text-navy-900 hover:underline"
+  >
+    <Avatar
+      name={summary.employee_name}
+      imageUrl={summary.profile_image_url}
+      size="sm"
+    />
+    {summary.employee_name}
+  </Link>
+</td>
+ <td className="whitespace-nowrap px-4 py-3">
                 {formatPeriod(summary.period_start, summary.period_end)}
               </td>
               <td className="px-4 py-3">{formatDuration(summary.worked_minutes)}</td>

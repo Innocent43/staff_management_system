@@ -1,5 +1,5 @@
-
 import { ProfilePictureSettings } from "@/components/settings/profile-picture-settings";
+import { FaceVerificationSettings } from "@/components/settings/face-verification-settings";
 
 export default function SettingsPage() {
   return (
@@ -14,6 +14,7 @@ export default function SettingsPage() {
       </div>
 
       <ProfilePictureSettings />
+      <FaceVerificationSettings />
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { useTasks } from "@/hooks/use-tasks";
 import { pageParams, splitPage } from "@/lib/pagination";
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from "@/lib/tasks";
 import type { TaskListParams, TaskPriority, TaskStatus } from "@/types/task";
+import { Avatar } from "@/components/ui/avatar";
 
 type Filters = {
   searchText: string;
@@ -172,17 +173,40 @@ function TaskTable({ params, page, onPageChange }: TableProps) {
                 <td className="px-4 py-3">
                   <PriorityBadge priority={task.priority} />
                 </td>
+
                 <td className="px-4 py-3">
                   <DeadlineText deadline={task.deadline} finished={total > 0 && done === total} />
                 </td>
-                <td className="px-4 py-3">
+
+                {/* <td className="px-4 py-3">
                   <p>
                     {done} of {total} done
                   </p>
                   <p className="max-w-xs truncate text-navy-500">
                     {task.assignments.map((a) => a.employee_name).join(", ")}
                   </p>
-                </td>
+                </td> */}
+
+                <td className="px-4 py-3">
+  <p className="mb-2 text-sm">
+    {done} of {total} done
+  </p>
+
+  <div className="flex flex-wrap items-center gap-2">
+    {task.assignments.map((assignment) => (
+      <div key={assignment.id} className="flex items-center gap-1.5">
+        <Avatar
+          name={assignment.employee_name}
+          imageUrl={assignment.profile_image_url}
+          size="sm"
+        />
+        <span className="text-xs text-navy-600">
+          {assignment.employee_name}
+        </span>
+      </div>
+    ))}
+  </div>
+</td>
               </tr>
             );
           })}

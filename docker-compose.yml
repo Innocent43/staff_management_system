@@ -51,6 +51,22 @@ services:
 
   
 
+  worker:
+    build: ./backend
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_URL: ${REDIS_URL}
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: sh -c 'rq worker --url "$REDIS_URL" emails'
+
+  
   frontend:
     build:
       context: ./frontend/staff-attendance-app

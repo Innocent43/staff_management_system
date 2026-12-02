@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState,useRef } from "react";
+import { useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,11 +17,11 @@ import { Button } from "@/components/ui/button";
 import { Field, INPUT_CLASS } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { WorkplaceLocationMap } from "@/components/workplaces/workplace-location-map";
+import { WorkplaceAddressSearch } from "@/components/workplaces/workplace-address-search";
 
 import { useSaveWorkplace } from "@/hooks/use-workplace-mutations";
 import { getErrorMessage } from "@/lib/errors";
 import type { Workplace } from "@/types/workplaces";
-import { WorkplaceAddressSearch } from "@/components/workplaces/workplace-address-search";
 
 const schema = z
   .object({
@@ -30,9 +30,8 @@ const schema = z
       .trim()
       .min(2, "Enter at least 2 characters")
       .max(100, "Maximum 100 characters"),
-    
-    address: z.string().max(500).nullable(),
 
+    address: z.string().max(500).nullable(),
 
     latitude: z.number().min(-90).max(90).nullable(),
 
@@ -45,6 +44,8 @@ const schema = z
       .max(1000, "Maximum radius is 1,000 metres"),
 
     require_location_verification: z.boolean(),
+
+    require_face_verification: z.boolean(),
   })
   .superRefine((values, context) => {
     const hasLatitude = values.latitude !== null;
@@ -100,87 +101,86 @@ export function WorkplaceForm({ workplace, onClose }: Props) {
       geofence_radius_m: workplace?.geofence_radius_m ?? 100,
       require_location_verification:
         workplace?.require_location_verification ?? false,
+      require_face_verification:
+        workplace?.require_face_verification ?? false,
     },
   });
 
   const latitude = useWatch({ control, name: "latitude" });
   const longitude = useWatch({ control, name: "longitude" });
-  const address = useWatch({control, name: "address"})
+  const address = useWatch({ control, name: "address" });
   const radius = useWatch({ control, name: "geofence_radius_m" });
+
   const requireVerification = useWatch({
     control,
     name: "require_location_verification",
   });
 
-
-
+  const requireFaceVerification = useWatch({
+    control,
+    name: "require_face_verification",
+  });
 
   const reverseGeocodeRequest = useRef(0);
 
-
   async function updateCoordinates(
-  lat: number,
-  lng: number,
-  address?: string,
-) {
-  const latitude = Number(lat.toFixed(7));
-  const longitude = Number(lng.toFixed(7));
+    lat: number,
+    lng: number,
+    address?: string,
+  ) {
+    const latitude = Number(lat.toFixed(7));
+    const longitude = Number(lng.toFixed(7));
 
-  // Invalidate any previous reverse-geocoding request.
-  const requestId = ++reverseGeocodeRequest.current;
+    // Invalidate any previous reverse-geocoding request.
+    const requestId = ++reverseGeocodeRequest.current;
 
-  setValue("latitude", latitude, {
-    shouldDirty: true,
-    shouldValidate: true,
-  });
+    setValue("latitude", latitude, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
 
-  setValue("longitude", longitude, {
-    shouldDirty: true,
-    shouldValidate: true,
-  });
+    setValue("longitude", longitude, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
 
-  // A selected search suggestion already has a formatted address.
-  // Otherwise, clear the old address before looking up the new one.
-  setValue("address", address?.trim() || null, {
-    shouldDirty: true,
-  });
-
-  setLocationError(null);
-
-  if (address?.trim()) return;
-
-  try {
-    const result = await reverseGeocodeWorkplace(latitude, longitude);
-
-    // Ignore results belonging to an older location selection.
-    if (requestId !== reverseGeocodeRequest.current) return;
-
-    setValue("address", result.address?.trim() || null, {
+    // A selected search suggestion already has a formatted address.
+    // Otherwise, clear the old address before looking up the new one.
+    setValue("address", address?.trim() || null, {
       shouldDirty: true,
     });
 
-    if (!result.address) {
+    setLocationError(null);
+
+    if (address?.trim()) return;
+
+    try {
+      const result = await reverseGeocodeWorkplace(latitude, longitude);
+
+      // Ignore results belonging to an older location selection.
+      if (requestId !== reverseGeocodeRequest.current) return;
+
+      setValue("address", result.address?.trim() || null, {
+        shouldDirty: true,
+      });
+
+      if (!result.address) {
+        setLocationError(
+          "Location selected, but its address could not be determined. You can still save the coordinates.",
+        );
+      }
+    } catch {
+      if (requestId !== reverseGeocodeRequest.current) return;
+
+      setValue("address", null, {
+        shouldDirty: true,
+      });
+
       setLocationError(
         "Location selected, but its address could not be determined. You can still save the coordinates.",
       );
     }
-  } catch {
-    if (requestId !== reverseGeocodeRequest.current) return;
-
-    setValue("address", null, {
-      shouldDirty: true,
-    });
-
-    setLocationError(
-      "Location selected, but its address could not be determined. You can still save the coordinates.",
-    );
   }
-}
-
-
-
-
-
 
   function locateMe() {
     if (!navigator.geolocation) {
@@ -233,6 +233,8 @@ export function WorkplaceForm({ workplace, onClose }: Props) {
         geofence_radius_m: values.geofence_radius_m,
         require_location_verification:
           values.require_location_verification,
+        require_face_verification:
+          values.require_face_verification,
       },
       {
         onSuccess: onClose,
@@ -306,6 +308,7 @@ export function WorkplaceForm({ workplace, onClose }: Props) {
               {locating ? "Locating..." : "Use my location"}
             </Button>
           </div>
+
           <WorkplaceAddressSearch onSelect={updateCoordinates} />
 
           {locationError && (
@@ -330,16 +333,16 @@ export function WorkplaceForm({ workplace, onClose }: Props) {
           </p>
 
           {address && (
-  <div className="rounded-lg border border-navy-200 bg-navy-50 p-3">
-    <p className="text-xs font-medium text-navy-600">
-      Selected workplace address
-    </p>
+            <div className="rounded-lg border border-navy-200 bg-navy-50 p-3">
+              <p className="text-xs font-medium text-navy-600">
+                Selected workplace address
+              </p>
 
-    <p className="mt-1 text-sm text-navy-900">
-      {address}
-    </p>
-  </div>
-)}
+              <p className="mt-1 text-sm text-navy-900">
+                {address}
+              </p>
+            </div>
+          )}
 
           {errors.latitude?.message && (
             <p className="text-sm text-red-600">
@@ -470,6 +473,58 @@ export function WorkplaceForm({ workplace, onClose }: Props) {
             <p className="text-sm text-navy-500">
               GPS verification is off. Employees will not be restricted
               by this workplace's GPS radius.
+            </p>
+          )}
+        </section>
+
+        <div className="border-t border-navy-100" />
+
+        {/* Optional face verification */}
+        <section className="space-y-4">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="mt-0.5 size-5 shrink-0 text-navy-600" />
+
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-semibold text-navy-900">
+                  Face attendance verification
+                </h3>
+
+                <span className="rounded-full bg-navy-100 px-2 py-0.5 text-xs font-medium text-navy-600">
+                  Optional
+                </span>
+              </div>
+
+              <p className="text-sm text-navy-600">
+                Require employees to verify their enrolled face when
+                recording attendance at this workplace.
+              </p>
+            </div>
+          </div>
+
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-navy-200 p-4 transition hover:bg-navy-50">
+            <input
+              type="checkbox"
+              className="mt-1 size-4 accent-navy-700"
+              {...register("require_face_verification")}
+            />
+
+            <span>
+              <span className="block text-sm font-medium text-navy-900">
+                Require face verification
+              </span>
+
+              <span className="mt-1 block text-xs text-navy-600">
+                Employees must complete face verification before their
+                attendance can be recorded.
+              </span>
+            </span>
+          </label>
+
+          {!requireFaceVerification && (
+            <p className="text-sm text-navy-500">
+              Face verification is off. Employees will not be required
+              to verify their face at this workplace.
             </p>
           )}
         </section>

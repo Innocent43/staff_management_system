@@ -21,22 +21,22 @@ def user_to_response(user: User)->dict:
     }
 
 
-
-def upload_profile_image(db: Session,user: User, image_data: bytes)->User:
+def upload_profile_image(db: Session, user: User, image_data: bytes) -> User:
     processed_image = process_profile_image(image_data)
 
     new_key = f"profile-images/{user.id}/{uuid4().hex}.webp"
     old_key = user.profile_image_key
+
     # Upload the new image before changing the database reference.
-    upload_image(new_key,processed_image)
+    upload_image(new_key, processed_image)
 
     try:
         user.profile_image_key = new_key
         db.commit()
-        db.refresh(user)
 
     except Exception:
         db.rollback()
+
         # Remove the newly uploaded object if the database update fails.
         try:
             delete_image(new_key)
@@ -45,18 +45,21 @@ def upload_profile_image(db: Session,user: User, image_data: bytes)->User:
 
         raise
 
-    # The database now points to the new image. Remove the old one afterward.
+    # The database now points to the new image.
+    db.refresh(user)
+
+    # Delete the previous image only after the database update succeeds.
     if old_key:
         try:
             delete_image(old_key)
         except Exception:
             logger.exception("Failed to delete the user's previous profile image")
+
     return user
 
 
 
-
-def remove_profile_image(db: Session,user: User)->User:
+def remove_profile_image(db: Session, user: User) -> User:
     """Remove a user's profile picture."""
 
     old_key = user.profile_image_key
@@ -64,10 +67,17 @@ def remove_profile_image(db: Session,user: User)->User:
     if old_key is None:
         return user
 
-    user.profile_image_key = None
-    db.commit()
+    try:
+        user.profile_image_key = None
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise
+
     db.refresh(user)
 
+    # The database no longer references the old image.
     try:
         delete_image(old_key)
     except Exception:

@@ -18,7 +18,7 @@ from app.models.employee_profile import EmployeeProfile
 from app.schemas.auth import AcceptInvitedRequest
 from app.schemas.employee import InviteRequest
 from app.security.password import hash_password
-from app.security.tokens import create_access_token,generate_invite_token,hash_invite_token
+from app.security.tokens import generate_invite_token,hash_invite_token
 from app.services.email_service import send_invite_email
 
 logger = logging.getLogger(__name__)
@@ -97,7 +97,7 @@ def get_invite_info(db: Session,token: str)->Membership:
 
 
 
-def accept_invite(db:Session,data: AcceptInvitedRequest)->str:
+def accept_invite(db:Session,data: AcceptInvitedRequest)->Membership:
     membership = _find_valid_invite(db,data.token)
 
     user = membership.user
@@ -113,4 +113,4 @@ def accept_invite(db:Session,data: AcceptInvitedRequest)->str:
     membership.invite_expires_at = None
     db.commit()
     logger.info("Invite accepted: membership_id=%s", membership.id)
-    return create_access_token(user.id,membership.id)
+    return membership

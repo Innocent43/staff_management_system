@@ -115,6 +115,8 @@ def create_workplace(
         longitude=data.longitude,
         geofence_radius_m=data.geofence_radius_m,
         require_location_verification=data.require_location_verification,
+        require_face_verification=data.require_face_verification,
+        
     )
 
     db.add(workplace)
@@ -175,6 +177,7 @@ def update_workplace(
         "active",
         "geofence_radius_m",
         "require_location_verification",
+        "require_face_verification",
     }
 
     for field in required_fields:

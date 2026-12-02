@@ -1,14 +1,25 @@
 from fastapi import FastAPI
-from app.api import auth,employees,schedules,workplaces,attendance,audit_log,tasks,pay_summaries,wage_rules,reports,users
+from app.api import auth,employees,schedules,workplaces,attendance,audit_log,tasks,pay_summaries,wage_rules,reports,users,face
 from app.core.logging import setup_logging
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 
+from contextlib import asynccontextmanager
+
+from app.services.local_face_inference import close_local_face_models
+
 
 setup_logging()
 
-app: FastAPI = FastAPI(title="Staff Attendance Saas")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    close_local_face_models()
 
+app: FastAPI = FastAPI(
+    title="Staff Attendance Saas",
+    lifespan=lifespan,
+)
 app.add_middleware(
     CORSMiddleware,
 
@@ -18,6 +29,7 @@ app.add_middleware(
 )
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(face.router)
 app.include_router(employees.router)
 app.include_router(schedules.router)
 app.include_router(workplaces.router)

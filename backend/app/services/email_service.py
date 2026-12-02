@@ -27,6 +27,66 @@ def send_invite_email(to_email: str,full_name: str,business_name: str,invite_lin
     )
 
 
+def send_password_reset_email(
+    to_email: str,
+    full_name: str,
+    reset_link: str,
+) -> None:
+    body = (
+        f"Hello {full_name},\n\n"
+        "We received a request to reset your StaffTrack password.\n\n"
+        f"Reset your password here: {reset_link}\n\n"
+        "This link expires in 15 minutes and can only be used once.\n\n"
+        "If you did not request this, ignore this email."
+    )
+
+    _send_email(
+        to_email,
+        "Reset your StaffTrack password",
+        body,
+    )
+
+
+def send_email_change_verification(
+    to_email: str,
+    full_name: str,
+    verification_link: str,
+) -> None:
+    body = (
+        f"Hello {full_name},\n\n"
+        "We received a request to change your StaffTrack email address.\n\n"
+        f"Verify your new email here: {verification_link}\n\n"
+        "This link expires in 15 minutes and can only be used once.\n\n"
+        "If you did not request this change, ignore this email."
+    )
+
+    _send_email(
+        to_email,
+        "Verify your new StaffTrack email address",
+        body,
+    )
+
+
+def send_email_change_notification(
+    to_email: str,
+    full_name: str,
+    new_email: str,
+) -> None:
+    body = (
+        f"Hello {full_name},\n\n"
+        "Your StaffTrack account email address was successfully changed.\n\n"
+        f"Your new email address is: {new_email}\n\n"
+        "If you did not make this change, contact your business administrator "
+        "and secure your account."
+    )
+
+    _send_email(
+        to_email,
+        "Your StaffTrack email address was changed",
+        body,
+    )
+
+
 
 def _send_email(to_email: str,subject: str,body: str)->None:
     if not settings.brevo_api_key:

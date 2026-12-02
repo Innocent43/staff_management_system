@@ -15,6 +15,11 @@ class MembershipStatus(str, enum.Enum):
     deactivated = "deactivated"
 
 
+class FaceEnrollmentStatus(str, enum.Enum):
+    active = "active"
+    revoked = "revoked"
+
+
 class WageType(str, enum.Enum):
     hourly = "hourly"
     daily = "daily"

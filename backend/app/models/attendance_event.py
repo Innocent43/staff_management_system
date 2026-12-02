@@ -103,6 +103,18 @@ class AttendanceEvent(Base):
         nullable=True,
     )
 
+
+        # Backend face verification result.
+    face_verified: Mapped[bool | None] = mapped_column(
+        Boolean,
+        nullable=True,
+    )
+
+    face_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
     # Backend-calculated distance from the workplace, in metres.
     distance_from_workplace_m: Mapped[float | None] = mapped_column(
         Float,

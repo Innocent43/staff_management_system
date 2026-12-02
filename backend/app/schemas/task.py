@@ -4,6 +4,8 @@ from pydantic import (
     AliasPath,AwareDatetime,BaseModel,ConfigDict,Field,field_validator,model_validator
 )
 
+from app.services.storage_service import generate_image_url
+
 from app.models.enums import TaskPriority,TaskStatus
 
 class TaskCreate(BaseModel):
@@ -89,8 +91,21 @@ class AssignmentOut(BaseModel):
     id: int
     employee_id: int
     employee_name: str = Field(validation_alias=AliasPath("employee","membership","user","full_name"))
+    profile_image_url: str | None = Field(
+    default=None,
+    validation_alias=AliasPath(
+        "employee", "membership", "user", "profile_image_key"
+    ),
+)
     status: TaskStatus
     completed_at: datetime | None
+
+    @field_validator("profile_image_url", mode="before")
+    @classmethod
+    def create_profile_image_url(cls,value):
+        return generate_image_url(value) if value else None
+
+
 
 
 class TaskOut(BaseModel):
@@ -124,5 +139,16 @@ class CommentOut(BaseModel):
     body: str
     created_at: datetime
     author_name: str = Field(validation_alias=AliasPath("author","user","full_name"))
+    profile_image_url: str | None = Field(
+    default=None,
+    validation_alias=AliasPath("author", "user", "profile_image_key"),
+)
+
+    @field_validator("profile_image_url",mode="before")
+    @classmethod
+    def create_profile_image_url(cls,value):
+        return generate_image_url(value) if value else None
+
+    
     
 

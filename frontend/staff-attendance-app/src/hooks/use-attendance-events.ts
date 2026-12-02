@@ -1,5 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
+import { PROFILE_IMAGE_REFETCH_INTERVAL } from "@/lib/query-config";
+
 import {
   listCorrections,
   listEvents,
@@ -17,6 +19,8 @@ export function useEvents(params: AttendanceListParams) {
     queryKey: ["attendance", "events", params],
     queryFn: () => listEvents(params),
     placeholderData: keepPreviousData,
+    refetchInterval: PROFILE_IMAGE_REFETCH_INTERVAL,
+refetchIntervalInBackground: false,
   });
 }
 
@@ -25,6 +29,8 @@ export function useMyEvents(params: MyEventsParams) {
     queryKey: ["attendance", "me", "events", params],
     queryFn: () => listMyEvents(params),
     placeholderData: keepPreviousData,
+    refetchInterval: PROFILE_IMAGE_REFETCH_INTERVAL,
+refetchIntervalInBackground: false,
   });
 }
 
@@ -33,6 +39,8 @@ export function useShifts(params: ShiftParams) {
     queryKey: ["attendance", "shifts", params],
     queryFn: () => listShifts(params),
     placeholderData: keepPreviousData,
+    refetchInterval: PROFILE_IMAGE_REFETCH_INTERVAL,
+refetchIntervalInBackground: false,
   });
 }
 

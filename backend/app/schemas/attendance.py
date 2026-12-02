@@ -1,8 +1,9 @@
 from datetime import datetime,date
 from typing import Literal
-from pydantic import BaseModel,ConfigDict,Field,model_validator,AwareDatetime
+from pydantic import BaseModel,ConfigDict,Field,model_validator,AwareDatetime,AliasPath,field_validator
 
 from app.models.enums import EventSource,EventType,CorrectionAction
+from app.services.storage_service import generate_image_url
 
 
 
@@ -10,6 +11,11 @@ class ClockRequest(BaseModel):
     qr_token: str
     event_type: EventType
     request_id: str = Field(min_length=8, max_length=64)
+    face_verification_token: str | None = Field(
+    default=None,
+    min_length=1,
+    max_length=128,
+)
 
     # Location reported by the employee's device.
     latitude: float | None = Field(default=None, ge=-90, le=90)
@@ -43,6 +49,12 @@ class AttendanceOut(BaseModel):
 
     id: int
     employee_id: int
+    profile_image_url: str | None = Field(
+    default=None,
+    validation_alias=AliasPath(
+        "employee", "membership", "user", "profile_image_key"
+    ),
+)
     event_type: EventType
     source: EventSource
     occurred_at: datetime
@@ -60,9 +72,20 @@ class AttendanceOut(BaseModel):
     location_verified: bool | None
     distance_from_workplace_m: float | None
 
+    # Backend's face verification evidence.
+    face_verified: bool | None
+    face_verified_at: datetime | None
+
     # Workplace coordinates when attendance was recorded.
     workplace_latitude: float | None
     workplace_longitude: float | None
+
+    @field_validator("profile_image_url",mode="before")
+    @classmethod
+    def create_profile_image_url(cls,value):
+        return generate_image_url(value) if value else None
+
+        
 
 
 
@@ -110,6 +133,7 @@ class ShiftFilters(BaseModel):
 class ShiftOut(BaseModel):
     employee_id: int
     employee_name: str
+    profile_image_url: str | None = None
     clock_in: datetime | None
     clock_out: datetime | None
     duration_minutes: int
@@ -120,6 +144,7 @@ class ShiftOut(BaseModel):
 class TodayRowOut(BaseModel):
     employee_id: int
     employee_name: str
+    profile_image_url: str | None = None
     status: Literal["clocked_in","clocked_out", "not_in"]
     since: datetime | None
     late_minutes: int

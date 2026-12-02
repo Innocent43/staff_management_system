@@ -1,9 +1,10 @@
 from datetime import datetime,date
 from decimal import Decimal
 
-from pydantic import AliasPath,BaseModel,ConfigDict,Field,model_validator
+from pydantic import AliasPath,BaseModel,ConfigDict,Field,model_validator,field_validator
 
 from app.models.enums import PayStatus
+from app.services.storage_service import generate_image_url
 
 MAX_PERIOD_DAYS = 92
 
@@ -75,6 +76,12 @@ class PaySummaryOut(BaseModel):
     id: int
     employee_id: int
     employee_name: str = Field(validation_alias=AliasPath("employee","membership","user","full_name"))
+    profile_image_url: str | None = Field(
+    default=None,
+    validation_alias=AliasPath(
+        "employee", "membership", "user", "profile_image_key"
+    ),
+)
     period_start: date
     period_end: date
     worked_minutes: int
@@ -95,6 +102,11 @@ class PaySummaryOut(BaseModel):
     def work_out_net(self):
         self.net_estimate = self.gross_estimate + self.adjustments
         return self
+
+    @field_validator("profile_image_url", mode="before")
+    @classmethod
+    def create_profile_image_url(cls,value):
+        return generate_image_url(value) if value else None
 
 
 class PayGenerateOut(BaseModel):

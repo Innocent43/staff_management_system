@@ -23,6 +23,7 @@ class EmployeeProfile(Base):
     membership_id: Mapped[int]=mapped_column(ForeignKey("memberships.id", ondelete="CASCADE"),unique=True)
     schedule_id: Mapped[int | None] = mapped_column(ForeignKey("work_schedules.id"))
     staff_code: Mapped[str | None] =mapped_column(String(30))
+    job_title: Mapped[str | None] = mapped_column(String(100), nullable=True)
     wage_type: Mapped[WageType] = mapped_column(Enum(WageType, native_enum=False, length=20), default=WageType.hourly)
     wage_rate: Mapped[Decimal] = mapped_column(Numeric(12,2), default=Decimal("0.00"))
     start_date: Mapped[date | None] = mapped_column(Date)

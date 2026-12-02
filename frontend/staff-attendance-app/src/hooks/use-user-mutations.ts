@@ -13,13 +13,27 @@ export function useUploadProfileImage() {
 
   return useMutation({
     mutationFn: uploadProfileImage,
-    onSuccess: (user) => {
-      queryClient.setQueryData<MeResponse>(["me"], (current) =>
-        current ? { ...current, user } : current,
-      );
+  onSuccess: async (user) => {
+  queryClient.setQueryData<MeResponse>(["me"], (current) =>
+    current ? { ...current, user } : current,
+  );
 
-      queryClient.invalidateQueries({ queryKey: ["employees"] });
-    },
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["employees"] }),
+
+    queryClient.invalidateQueries({ queryKey: ["attendance", "events"] }),
+    queryClient.invalidateQueries({
+      queryKey: ["attendance", "me", "events"],
+    }),
+    queryClient.invalidateQueries({ queryKey: ["attendance", "shifts"] }),
+
+    queryClient.invalidateQueries({ queryKey: ["tasks", "list"] }),
+    queryClient.invalidateQueries({ queryKey: ["tasks", "detail"] }),
+    queryClient.invalidateQueries({ queryKey: ["tasks", "comments"] }),
+
+    queryClient.invalidateQueries({ queryKey: ["payroll"] }),
+  ]);
+},
   });
 }
 
@@ -28,12 +42,26 @@ export function useRemoveProfileImage() {
 
   return useMutation({
     mutationFn: removeProfileImage,
-    onSuccess: (user) => {
-      queryClient.setQueryData<MeResponse>(["me"], (current) =>
-        current ? { ...current, user } : current,
-      );
+   onSuccess: async (user) => {
+  queryClient.setQueryData<MeResponse>(["me"], (current) =>
+    current ? { ...current, user } : current,
+  );
 
-      queryClient.invalidateQueries({ queryKey: ["employees"] });
-    },
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["employees"] }),
+
+    queryClient.invalidateQueries({ queryKey: ["attendance", "events"] }),
+    queryClient.invalidateQueries({
+      queryKey: ["attendance", "me", "events"],
+    }),
+    queryClient.invalidateQueries({ queryKey: ["attendance", "shifts"] }),
+
+    queryClient.invalidateQueries({ queryKey: ["tasks", "list"] }),
+    queryClient.invalidateQueries({ queryKey: ["tasks", "detail"] }),
+    queryClient.invalidateQueries({ queryKey: ["tasks", "comments"] }),
+
+    queryClient.invalidateQueries({ queryKey: ["payroll"] }),
+  ]);
+},
   });
 }

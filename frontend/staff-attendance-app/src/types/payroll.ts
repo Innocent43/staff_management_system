@@ -5,6 +5,7 @@ export type PaySummary = {
   id: number;
   employee_id: number;
   employee_name: string;
+  profile_image_url: string | null;
   period_start: string; // "2026-11-01" (a day)
   period_end: string;
   worked_minutes: number;

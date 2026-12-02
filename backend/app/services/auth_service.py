@@ -1,6 +1,7 @@
 from fastapi import HTTPException,status
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 import logging
 from app.models.membership import Membership
@@ -9,8 +10,7 @@ from app.models.user import User
 from app.models.enums import Role,MembershipStatus
 from app.models.employee_profile import EmployeeProfile
 
-from app.schemas.auth import RegisterRequest,LoginRequest
-from app.security.tokens import create_access_token
+from app.schemas.auth import RegisterRequest,LoginRequest,UpdateAccountDetailsRequest
 from app.security.password import verify_password,hash_password
 
 logger = logging.getLogger(__name__)
@@ -54,7 +54,7 @@ def register_business(db: Session, data: RegisterRequest)->Membership:
     return membership
 
 
-def login(db: Session, data: LoginRequest)-> str:
+def login(db: Session, data: LoginRequest)-> Membership:
     user = db.scalar(select(User).where(User.email == data.email.lower()))
 
     if (not user or not user.is_active or not user.password_hash or not verify_password(data.password, user.password_hash)):
@@ -73,4 +73,77 @@ def login(db: Session, data: LoginRequest)-> str:
 
     logger.info("Login: user_id=%s business_id=%s", user.id, memberships[0].business_id)
 
-    return create_access_token(user.id, memberships[0].id)
+    return memberships[0]
+
+
+def change_password(
+    db: Session,
+    user: User,
+    current_password: str,
+    new_password: str,
+) -> None:
+    if not user.password_hash or not verify_password(
+        current_password,
+        user.password_hash,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+
+    user.password_hash = hash_password(new_password)
+
+    # db.commit()
+
+
+def update_account_details(
+    db: Session,
+    user: User,
+    data: UpdateAccountDetailsRequest,
+) -> User:
+    changes = data.model_dump(exclude_unset=True)
+
+    if not changes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No account details provided",
+        )
+
+    if "full_name" in changes:
+        if changes["full_name"] is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Full name cannot be empty",
+            )
+        user.full_name = changes["full_name"]
+
+    if "phone" in changes:
+        new_phone = changes["phone"]
+
+        if new_phone:
+            existing_user = db.scalar(
+                select(User).where(
+                    User.phone == new_phone,
+                    User.id != user.id,
+                )
+            )
+
+            if existing_user:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Phone number already registered",
+                )
+
+        user.phone = new_phone
+
+    try:
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Phone number already registered",
+        )
+
+    return user

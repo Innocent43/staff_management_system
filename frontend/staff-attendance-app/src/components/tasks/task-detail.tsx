@@ -16,6 +16,8 @@ import { useDeleteTask } from "@/hooks/use-task-mutations";
 import { useTask } from "@/hooks/use-tasks";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
+import { Avatar } from "@/components/ui/avatar";
+
 
 const SMALL_BUTTON =
   "inline-flex items-center gap-1 rounded-lg border border-navy-200 px-3 py-1.5 text-sm text-navy-700 hover:bg-navy-50 disabled:opacity-50";
@@ -70,8 +72,19 @@ export function TaskDetail({ id }: { id: number }) {
         <TableShell columns={["Employee", "Status", "Completed"]}>
           {data.assignments.map((assignment) => (
             <tr key={assignment.id} className="border-t border-navy-100">
-              <td className="px-4 py-3 font-medium text-navy-900">{assignment.employee_name}</td>
-              <td className="px-4 py-3">
+<td className="px-4 py-3">
+  <div className="flex items-center gap-2">
+    <Avatar
+      name={assignment.employee_name}
+      imageUrl={assignment.profile_image_url}
+      size="sm"
+    />
+    <span className="font-medium text-navy-900">
+      {assignment.employee_name}
+    </span>
+  </div>
+</td>
+    <td className="px-4 py-3">
                 <TaskStatusBadge status={assignment.status} />
               </td>
               <td className="px-4 py-3">{formatDateTime(assignment.completed_at, timeZone)}</td>

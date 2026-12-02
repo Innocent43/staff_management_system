@@ -15,6 +15,7 @@ class WorkplaceCreate(BaseModel):
     geofence_radius_m: int = Field(default=100, ge=10, le=1000)
 
     require_location_verification: bool = False
+    require_face_verification: bool = False
     address: str | None = Field(default=None, max_length=500)
 
 
@@ -32,6 +33,7 @@ class WorkplaceUpdate(BaseModel):
 
     geofence_radius_m: int | None = Field(default=None, ge=10, le=1000)
     require_location_verification: bool | None = None
+    require_face_verification: bool | None = None
     address: str | None = Field(default=None, max_length=500)
 
 
@@ -46,6 +48,7 @@ class WorkplaceOut(BaseModel):
     longitude: float | None
     geofence_radius_m: int
     require_location_verification: bool
+    require_face_verification: bool
     address: str | None
 
 

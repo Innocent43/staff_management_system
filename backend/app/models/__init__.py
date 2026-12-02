@@ -14,5 +14,9 @@ from app.models.task import Task,TaskAssignment
 from app.models.task_comment import TaskComment
 
 from app.models.wage_rule import WageRule
+from app.models.refresh_session import RefreshSession
+from app.models.password_reset_token import PasswordResetToken
+from app.models.email_change_token import EmailChangeToken
+from app.models.employee_face_profile import EmployeeFaceProfile
 
-__all__=["Business","Membership","User","AttendanceCorrection","AttendanceEvent","AuditLog","EmployeeProfile","WorkSchedule","WorkplaceQR","PaySummary","Task","TaskAssignment","TaskComment","WageRule"]
+__all__=["Business","Membership","User","AttendanceCorrection","AttendanceEvent","AuditLog","EmployeeProfile","WorkSchedule","WorkplaceQR","PaySummary","Task","TaskAssignment","TaskComment","WageRule","RefreshSession","PasswordResetToken","EmailChangeToken","EmployeeFaceProfile"]

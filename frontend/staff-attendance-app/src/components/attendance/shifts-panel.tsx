@@ -13,6 +13,7 @@ import { useBusinessTimezone } from "@/hooks/use-business-timezone";
 import { useEmployeeOptions } from "@/hooks/use-employee-options";
 import { daysAgo, toDateInput } from "@/lib/dates";
 import { formatDate, formatDuration, formatTime } from "@/lib/format";
+import { Avatar } from "../ui/avatar";
 
 export function ShiftsPanel() {
   const timeZone = useBusinessTimezone();
@@ -84,8 +85,18 @@ function ShiftsTable({ dateFrom, dateTo, employeeId }: TableProps) {
           key={`${shift.employee_id}-${shift.clock_in ?? shift.clock_out}`}
           className="border-t border-navy-100"
         >
-          <td className="px-4 py-3 font-medium text-navy-900">{shift.employee_name}</td>
-          <td className="px-4 py-3">
+<td className="px-4 py-3">
+  <div className="flex items-center gap-3">
+    <Avatar
+      name={shift.employee_name}
+      imageUrl={shift.profile_image_url}
+      size="sm"
+    />
+    <span className="font-medium text-navy-900">{shift.employee_name}</span>
+  </div>
+</td>          
+
+<td className="px-4 py-3">
             {formatDate(shift.clock_in ?? shift.clock_out, timeZone)}
           </td>
           <td className="px-4 py-3">{formatTime(shift.clock_in, timeZone)}</td>

@@ -8,6 +8,7 @@ export type Assignment = {
   employee_name: string;
   status: TaskStatus;
   completed_at: string | null;
+  profile_image_url: string | null;
 };
 
 // TaskOut: the manager's view of a task, with everyone assigned to it
@@ -39,6 +40,7 @@ export type TaskComment = {
   body: string;
   created_at: string;
   author_name: string;
+  profile_image_url: string | null;
 };
 
 export type TaskListParams = {

@@ -7,6 +7,7 @@ export type TodayRow = {
     status: PresenceStatus
     since: string | null
     late_minutes: number
+    profile_image_url: string | null;
 }
 
 
@@ -31,6 +32,7 @@ export type AttendanceEvent = {
   is_voided: boolean;
   workplace_id: number | null;
   note: string | null;
+  profile_image_url: string | null;
 
   // Employee's recorded device location
   latitude: number | null;
@@ -50,6 +52,7 @@ export type AttendanceEvent = {
 export type Shift = {
   employee_id: number;
   employee_name: string;
+  profile_image_url: string | null;
   clock_in: string | null;
   clock_out: string | null;
   duration_minutes: number;
@@ -103,6 +106,7 @@ export type ClockInput = {
   latitude: number;
   longitude: number;
   accuracy_m: number;
+  face_verification_token?: string;
 };
 
 export type ManualEventInput = {

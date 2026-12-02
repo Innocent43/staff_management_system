@@ -7,6 +7,7 @@ export type Workplace = {
   geofence_radius_m: number;
   require_location_verification: boolean;
   address: string | null
+  require_face_verification: boolean;
 };
 
 export type WorkplaceCreateInput = {
@@ -16,6 +17,7 @@ export type WorkplaceCreateInput = {
   geofence_radius_m?: number;
   require_location_verification?: boolean;
   address?: string | null
+  require_face_verification?: boolean;
 };
 
 export type WorkplaceUpdateInput = {
@@ -26,6 +28,7 @@ export type WorkplaceUpdateInput = {
   geofence_radius_m?: number;
   require_location_verification?: boolean;
   address?: string | null
+  require_face_verification?: boolean;
 };
 
 export type QrToken = {

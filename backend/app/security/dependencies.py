@@ -1,6 +1,6 @@
 from fastapi import Depends,HTTPException,status
 from fastapi.security import HTTPAuthorizationCredentials,HTTPBearer
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session,selectinload
 from sqlalchemy import select
 
 from app.db.session import get_db
@@ -25,7 +25,13 @@ def get_current_membership(credentials: HTTPAuthorizationCredentials = Depends(b
     if payload is None:
         raise _unauthorized()
     
-    membership = db.get(Membership, payload.get("mid"))
+    # membership = db.get(Membership, payload.get("mid"))
+
+    membership = db.scalar(
+    select(Membership)
+    .options(selectinload(Membership.user))
+    .where(Membership.id == payload.get("mid"))
+)
 
     if (membership is None or str(membership.user_id) != payload.get("sub") or membership.status != MembershipStatus.active or not membership.user.is_active):
         raise _unauthorized()

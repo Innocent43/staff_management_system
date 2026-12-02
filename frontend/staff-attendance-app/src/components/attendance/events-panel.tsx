@@ -23,6 +23,7 @@ import { daysAgo, toDateInput } from "@/lib/dates";
 import { formatDateTime } from "@/lib/format";
 import { pageParams, splitPage } from "@/lib/pagination";
 import type { AttendanceEvent } from "@/types/attendance";
+import { Avatar } from "../ui/avatar";
 
 type Filters = {
   from: string;
@@ -140,9 +141,21 @@ function EventsTable({ filters, page, onPageChange, onAction }: TableProps) {
         >
           {rows.map((event) => (
             <tr key={event.id} className="border-t border-navy-100">
-              <td className="px-4 py-3 font-medium text-navy-900">
-                {nameOf(event.employee_id)}
-              </td>
+            
+<td className="px-4 py-3">
+  <div className="flex items-center gap-3">
+    <Avatar
+      name={nameOf(event.employee_id)}
+      imageUrl={event.profile_image_url}
+      size="sm"
+    />
+    <span className="font-medium text-navy-900">
+      {nameOf(event.employee_id)}
+    </span>
+  </div>
+</td>
+
+              
               <td className="px-4 py-3">
                 <div className="flex items-center gap-2">
                   <EventTypeBadge type={event.event_type} />

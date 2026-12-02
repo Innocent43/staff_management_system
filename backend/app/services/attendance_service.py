@@ -24,6 +24,15 @@ from app.services import employee_service
 from app.services.audit_service import audit
 from app.services.location_service import verify_workplace_location
 
+
+from app.services.face_attendance_service import (
+    FaceAttendanceInvalid,
+    FaceAttendanceUnavailable,
+    consume_attendance_proof
+)
+
+from app.services.storage_service import generate_image_url
+
 # MAX_OPEN_SHIFT_HOURS = 16
 
 
@@ -81,7 +90,7 @@ def _has_clock_in_for_shift(db: Session, profile: EmployeeProfile, shift_date: d
 
 
 
-def _check_qr_token(db: Session,actor: Membership,qr_token: str)->WorkplaceQR:
+def check_qr_token(db: Session,actor: Membership,qr_token: str)->WorkplaceQR:
     workplace_id = read_workplace_id(qr_token)
     workplace = db.get(WorkplaceQR,workplace_id) if workplace_id is not None else None
 
@@ -127,7 +136,7 @@ def clock(
         return repeat
 
     # Validate the QR token and retrieve its workplace.
-    workplace = _check_qr_token(db, actor, data.qr_token)
+    workplace = check_qr_token(db, actor, data.qr_token)
 
     # Verify the employee's location before creating the event.
     distance_m = verify_workplace_location(
@@ -172,6 +181,46 @@ def clock(
                 "Contact your manager if you need an attendance correction.",
             )
 
+    face_verified = None
+    face_verified_at = None
+
+    if workplace.require_face_verification:
+        if not data.face_verification_token:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "Face verification is required before clocking.",
+            )
+
+        try:
+            consume_attendance_proof(
+                membership_id=actor.id,
+                workplace_id=workplace.id,
+                event_type=data.event_type.value,
+                request_id=data.request_id,
+                proof_token=data.face_verification_token,
+            )
+
+        except FaceAttendanceInvalid as exc:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                "Face verification is invalid, expired, or already used.",
+            ) from exc
+
+        except FaceAttendanceUnavailable as exc:
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "Face verification is temporarily unavailable.",
+            ) from exc
+
+        face_verified = True
+        face_verified_at = datetime.now(timezone.utc)
+
+    elif data.face_verification_token:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Face verification is not required at this workplace.",
+        )
+
     event = AttendanceEvent(
         business_id=actor.business_id,
         employee_id=profile.id,
@@ -188,6 +237,8 @@ def clock(
 
         # Backend verification result.
         location_verified=location_verified,
+        face_verified=face_verified,
+        face_verified_at=face_verified_at,
         distance_from_workplace_m=distance_m,
 
         # Preserve workplace coordinates at the time of attendance.
@@ -216,7 +267,17 @@ def list_my_events(db: Session,actor: Membership,filters: AttendanceFilters,)-> 
     profile = _get_my_profile(db,actor)
     timezone_name = actor.business.timezone
 
-    query = select(AttendanceEvent).where(AttendanceEvent.employee_id == profile.id)
+    # query = select(AttendanceEvent).where(AttendanceEvent.employee_id == profile.id)
+
+    query = (
+    select(AttendanceEvent)
+    .where(AttendanceEvent.employee_id == profile.id)
+    .options(
+        selectinload(AttendanceEvent.employee)
+        .selectinload(EmployeeProfile.membership)
+        .selectinload(Membership.user)
+    )
+)
 
     if filters.date_from:
         query = query.where(AttendanceEvent.occurred_at >= local_day_start(filters.date_from,timezone_name))
@@ -293,7 +354,17 @@ def _events_by_employee(db: Session,actor: Membership,start: datetime,end: datet
 
 def list_events(db:Session,actor:Membership, filters: ManageAttendanceFilters)->list[AttendanceEvent]:
     timezone_name = actor.business.timezone
-    query = select(AttendanceEvent).where(AttendanceEvent.business_id == actor.business_id)
+    # query = select(AttendanceEvent).where(AttendanceEvent.business_id == actor.business_id)
+
+    query = (
+    select(AttendanceEvent)
+    .where(AttendanceEvent.business_id == actor.business_id)
+    .options(
+        selectinload(AttendanceEvent.employee)
+        .selectinload(EmployeeProfile.membership)
+        .selectinload(Membership.user)
+    )
+)
 
     if filters.employee_id:
         query = query.where(AttendanceEvent.employee_id == filters.employee_id)
@@ -355,6 +426,13 @@ def get_today(db: Session, actor: Membership)->list[TodayRowOut]:
     rows = []
     for profile in profiles:
         name = profile.membership.user.full_name
+        user = profile.membership.user
+
+        profile_image_url = (
+    generate_image_url(user.profile_image_key)
+    if user.profile_image_key
+    else None
+)
         shifts = build_shifts(profile,events_by_employee.get(profile.id,[]))
 
         active_shifts = [
@@ -367,6 +445,7 @@ def get_today(db: Session, actor: Membership)->list[TodayRowOut]:
             rows.append(TodayRowOut(
                 employee_id=profile.id,
                 employee_name=name,
+                profile_image_url=profile_image_url,
                 status="clocked_in",
                 since=current_shift.clock_in,
                 late_minutes=current_shift.late_minutes,
@@ -388,6 +467,7 @@ def get_today(db: Session, actor: Membership)->list[TodayRowOut]:
             rows.append(TodayRowOut(
                 employee_id=profile.id,
                 employee_name=name,
+                profile_image_url=profile_image_url,
                 status="clocked_out",
                 since=last_shift.clock_in or last_shift.clock_out,
                 late_minutes=last_shift.late_minutes,
@@ -397,6 +477,7 @@ def get_today(db: Session, actor: Membership)->list[TodayRowOut]:
             rows.append(TodayRowOut(
                 employee_id=profile.id,
                 employee_name=name,
+                profile_image_url=profile_image_url,
                 status="not_in",
                 since=None,
                 late_minutes=0,
@@ -404,34 +485,6 @@ def get_today(db: Session, actor: Membership)->list[TodayRowOut]:
     rows.sort(key=lambda row: row.employee_name.lower())
     return rows
 
-
-
-
-
-
-    #     for shift in shifts:
-    #         if "in_progress" in shift.flags:
-    #             rows.append(TodayRowOut(employee_id=profile.id,employee_name=name,status="clocked_in",since=shift.clock_in,late_minutes=shift.late_minutes))
-    #             break
-    #         else:
-    #             todays_shifts = [
-    #                 shift for shift in shifts if _is_today(shift.clock_in,today,timezone_name) or _is_today(shift.clock_out,today,timezone_name)
-    #             ]
-    #             if todays_shifts:
-    #                 last_shift = todays_shifts[-1]
-    #                 rows.append(
-    #                     TodayRowOut(
-    #                         employee_id=profile.id,employee_name=name,status="clocked_out",since=last_shift.clock_in or last_shift.clock_out,late_minutes=last_shift.late_minutes,
-
-    #                     )
-    #                 )
-    #             else:
-    #                 rows.append(TodayRowOut(
-    #                     employee_id=profile.id,employee_name=name,status="not_in",
-    #                     since=None,late_minutes=0
-    #                 ))
-    # rows.sort(key=lambda row: row.employee_name)
-    # return rows
 
 
 
@@ -529,4 +582,6 @@ def list_corrections(db: Session, actor: Membership, event_id: int)-> list[Atten
 
     query = (select(AttendanceCorrection).where(AttendanceCorrection.event_id == event.id).order_by(AttendanceCorrection.created_at))
     return list(db.scalars(query).all())
+
+
 

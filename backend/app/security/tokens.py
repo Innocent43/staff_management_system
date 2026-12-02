@@ -9,7 +9,7 @@ from app.core.config import settings
 ALGORITHM ="HS256"
 
 def create_access_token(user_id: int,membership_id: int) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(settings.access_token_expire_minute)
+    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minute)
 
     payload = {
         "sub": str(user_id),
@@ -36,3 +36,34 @@ def hash_invite_token(raw_token: str)-> str:
 def generate_invite_token()-> tuple[str,str]:
     raw_token = secrets.token_urlsafe(32)
     return raw_token, hash_invite_token(raw_token)
+
+
+
+
+def hash_refresh_token(raw_token: str) -> str:
+    """Hash a refresh token before storing it in the database."""
+    return hashlib.sha256(raw_token.encode()).hexdigest()
+
+
+def generate_refresh_token() -> tuple[str, str]:
+    """Generate a refresh token and return (raw_token, token_hash)."""
+    raw_token = secrets.token_urlsafe(64)
+    return raw_token, hash_refresh_token(raw_token)
+
+
+def hash_password_reset_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode()).hexdigest()
+
+
+def generate_password_reset_token() -> tuple[str, str]:
+    raw_token = secrets.token_urlsafe(32)
+    return raw_token, hash_password_reset_token(raw_token)
+
+
+def hash_email_change_token(raw_token: str) -> str:
+    return hashlib.sha256(raw_token.encode()).hexdigest()
+
+
+def generate_email_change_token() -> tuple[str, str]:
+    raw_token = secrets.token_urlsafe(32)
+    return raw_token, hash_email_change_token(raw_token)

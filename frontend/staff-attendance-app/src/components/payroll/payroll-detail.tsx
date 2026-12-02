@@ -3,6 +3,7 @@
 import { AdjustForm } from "./adjust-form";
 import { CalculationDetails } from "./calculation-details";
 import { PayStatusBadge } from "@/components/payroll/pay-status-badge";
+import { Avatar } from "@/components/ui/avatar";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -47,17 +48,29 @@ function Header({ summary }: { summary: PaySummary }) {
       {approve.error && <Alert>{getErrorMessage(approve.error)}</Alert>}
 
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-navy-200 bg-white p-4">
-        <div className="space-y-1">
-          <h1 className="text-xl font-semibold text-navy-900">{summary.employee_name}</h1>
-          <p className="text-sm text-navy-600">
-            {formatPeriod(summary.period_start, summary.period_end)}
-          </p>
+
+       <div className="flex items-center gap-3">
+  <Avatar
+    name={summary.employee_name}
+    imageUrl={summary.profile_image_url}
+    size="lg"
+  />
+
+  <div className="space-y-1">
+    <h1 className="text-xl font-semibold text-navy-900">
+      {summary.employee_name}
+    </h1>
+    <p className="text-sm text-navy-600">
+      {formatPeriod(summary.period_start, summary.period_end)}
+    </p>
           {summary.approved_at && (
             <p className="text-xs text-navy-500">
               Approved {formatDateTime(summary.approved_at, timeZone)}
             </p>
           )}
         </div>
+            </div>
+
 
         <div className="flex items-center gap-3">
           <PayStatusBadge status={summary.status} />

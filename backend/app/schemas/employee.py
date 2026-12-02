@@ -29,8 +29,10 @@ class inviteResponse(BaseModel):
 
 
 class EmployeeOut(BaseModel):
+    model_config=ConfigDict(from_attributes=True)
     id: int
     staff_code: str | None
+    job_title: str | None
     wage_type: WageType
     wage_rate: Decimal
     start_date: date | None
@@ -44,6 +46,7 @@ class EmployeeUpdate(BaseModel):
     model_config=ConfigDict(extra="forbid",str_strip_whitespace=True)
 
     staff_code: str | None = Field(default=None,max_length=30)
+    job_title: str | None = Field(default=None, max_length=100)
     start_date: date | None = None
     schedule_id: int | None = None
     wage_type: WageType | None = None

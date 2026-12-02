@@ -1,6 +1,6 @@
 from fastapi import HTTPException,status
 from sqlalchemy import or_,select
-from sqlalchemy.orm import Session,contains_eager
+from sqlalchemy.orm import Session,contains_eager,selectinload
 
 from app.models.employee_profile import EmployeeProfile
 from app.models.enums import MembershipStatus,Role
@@ -15,7 +15,17 @@ OWNER_ONLY_FIELDS = {"wage_type","wage_rate","role"}
 
 
 def get_employee(db: Session,business_id: int, employee_id: int)-> EmployeeProfile:
-    profile = db.scalar(select(EmployeeProfile).where(EmployeeProfile.id == employee_id, EmployeeProfile.business_id == business_id))
+    profile = db.scalar(
+    select(EmployeeProfile)
+    .options(
+        selectinload(EmployeeProfile.membership)
+        .selectinload(Membership.user)
+    )
+    .where(
+        EmployeeProfile.id == employee_id,
+        EmployeeProfile.business_id == business_id,
+    )
+)
 
     if profile is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail="Employee not found")
@@ -144,7 +154,14 @@ def reactivate_employee(db: Session,actor: Membership, employee_id: int)-> Emplo
 
 
 def get_my_profile(db: Session, actor: Membership)->EmployeeProfile:
-    profile = db.scalar(select(EmployeeProfile).where(EmployeeProfile.membership_id == actor.id))
+    profile = db.scalar(
+    select(EmployeeProfile)
+    .options(
+        selectinload(EmployeeProfile.membership)
+        .selectinload(Membership.user)
+    )
+    .where(EmployeeProfile.membership_id == actor.id)
+)
 
     if profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND,"Employee profile not found")

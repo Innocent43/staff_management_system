@@ -10,6 +10,7 @@ import { useToday } from "@/hooks/use-attendance";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDuration, formatTime } from "@/lib/format";
 import type { TodayRow } from "@/types/attendance";
+import { Avatar } from "../ui/avatar";
 
 function describe(row: TodayRow, timezone: string): string {
   if (row.status === "clocked_in") return `Since ${formatTime(row.since, timezone)}`;
@@ -41,10 +42,17 @@ function BoardList({ rows, timezone }: { rows: TodayRow[]; timezone: string }) {
     <ul className="divide-y divide-navy-100">
       {rows.map((row,index) => (
         <li key={`${row.employee_id}-${index}`} className="flex items-center justify-between gap-3 py-3">
-          <div className="min-w-0">
-            <p className="truncate font-medium text-navy-900">{row.employee_name}</p>
-            <p className="text-sm text-navy-600">{describe(row, timezone)}</p>
-          </div>
+         <div className="flex min-w-0 items-center gap-3">
+  <Avatar
+    name={row.employee_name}
+    imageUrl={row.profile_image_url}
+    size="sm"
+  />
+  <div className="min-w-0">
+    <p className="truncate font-medium text-navy-900">{row.employee_name}</p>
+    <p className="text-sm text-navy-600">{describe(row, timezone)}</p>
+  </div>
+</div>
           <div className="flex shrink-0 items-center gap-2">
             {row.late_minutes > 0 && (
               <Badge variant="attention">Late {formatDuration(row.late_minutes)}</Badge>

@@ -15,6 +15,7 @@ import { useAddComment } from "@/hooks/use-task-mutations";
 import { useComments } from "@/hooks/use-tasks";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
+import { Avatar } from "@/components/ui/avatar";
 
 export function TaskComments({ taskId }: { taskId: number }) {
   return (
@@ -40,10 +41,23 @@ function CommentList({ taskId }: { taskId: number }) {
     <ul className="space-y-3">
       {data.map((comment) => (
         <li key={comment.id} className="rounded-lg border border-navy-100 bg-white p-3">
-          <div className="flex items-center justify-between gap-2 text-xs text-navy-500">
-            <span className="font-medium text-navy-800">{comment.author_name}</span>
-            <span>{formatDateTime(comment.created_at, timeZone)}</span>
-          </div>
+
+         <div className="flex items-center justify-between gap-2">
+  <div className="flex min-w-0 items-center gap-2">
+    <Avatar
+      name={comment.author_name}
+      imageUrl={comment.profile_image_url}
+      size="sm"
+    />
+    <span className="truncate text-xs font-medium text-navy-800">
+      {comment.author_name}
+    </span>
+  </div>
+
+  <span className="shrink-0 text-xs text-navy-500">
+    {formatDateTime(comment.created_at, timeZone)}
+  </span>
+</div>
           <p className="mt-1 whitespace-pre-wrap text-sm text-navy-800">{comment.body}</p>
         </li>
       ))}
