@@ -576,18 +576,16 @@ def _validate_challenge(
             )
 
     elif expected_action == "turn_left":
-        # Direction mapping is provisional and requires webcam calibration.
-        if yaw_delta > -MIN_HEAD_TURN_DEGREES:
-            raise FaceInferenceError(
-                "The requested head movement was not detected."
-            )
-
-    elif expected_action == "turn_right":
-        # Direction mapping is provisional and requires webcam calibration.
         if yaw_delta < MIN_HEAD_TURN_DEGREES:
             raise FaceInferenceError(
-                "The requested head movement was not detected."
-            )
+            "The requested head movement was not detected."
+        )
+
+    elif expected_action == "turn_right":
+        if yaw_delta > -MIN_HEAD_TURN_DEGREES:
+            raise FaceInferenceError(
+            "The requested head movement was not detected."
+        )
 
 
 def _build_neutral_template(
