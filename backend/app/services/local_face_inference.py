@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+import logging
 
 import io
 import cv2
@@ -9,6 +10,8 @@ from openvino import Core
 
 from PIL import Image, UnidentifiedImageError
 
+
+logger = logging.getLogger(__name__)
 
 MODEL_DIR = (
     Path(__file__).resolve().parents[2]
@@ -551,6 +554,20 @@ def _validate_challenge(
 
     yaw_delta = action_yaw - neutral_yaw
     jaw_delta = action_jaw - neutral_jaw
+
+    logger.warning(
+    "Face challenge diagnostics: action=%s neutral_yaw=%.2f "
+    "action_yaw=%.2f yaw_delta=%.2f neutral_jaw=%.3f "
+    "action_jaw=%.3f jaw_delta=%.3f measurements=%s",
+    expected_action,
+    neutral_yaw,
+    action_yaw,
+    yaw_delta,
+    neutral_jaw,
+    action_jaw,
+    jaw_delta,
+    measurements,
+)
 
     if expected_action == "open_mouth":
         if jaw_delta < MIN_JAW_OPEN_DELTA:
