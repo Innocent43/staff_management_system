@@ -23,6 +23,7 @@ export type FaceChallenge = {
 
 export type AttendanceFaceChallenge = {
   require_face_verification: boolean;
+  require_location_verification: boolean;
   challenge_id: string | null;
   expected_action: "turn_left" | "turn_right" | "open_mouth" | null;
   expires_in: number | null;
@@ -68,7 +69,7 @@ export function requestAttendanceChallenge(input: {
 }) {
   return api<AttendanceFaceChallenge>("/face/attendance/challenge", {
     method: "POST",
-    body: JSON.stringify(input),
+    body: input,
   });
 }
 

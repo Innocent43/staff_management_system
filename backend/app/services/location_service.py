@@ -119,10 +119,16 @@ def verify_workplace_location(
     # Require the reported accuracy area to fit inside the geofence.
     # This avoids accepting an employee whose reported location is
     # near the boundary but whose GPS uncertainty extends outside it.
-    if distance_m + accuracy_m > workplace.geofence_radius_m:
+
+    if distance_m > workplace.geofence_radius_m:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You are outside the permitted workplace attendance area.",
-        )
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="You are outside the permitted workplace attendance area.",
+    )
+    # if distance_m + accuracy_m > workplace.geofence_radius_m:
+    #     raise HTTPException(
+    #         status_code=status.HTTP_403_FORBIDDEN,
+    #         detail="You are outside the permitted workplace attendance area.",
+    #     )
 
     return round(distance_m, 2)

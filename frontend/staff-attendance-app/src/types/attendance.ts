@@ -98,14 +98,13 @@ export type ShiftParams = {
 
 // Bodies we send
 
-
 export type ClockInput = {
   qr_token: string;
   event_type: EventType;
   request_id: string;
-  latitude: number;
-  longitude: number;
-  accuracy_m: number;
+  latitude?: number;
+  longitude?: number;
+  accuracy_m?: number;
   face_verification_token?: string;
 };
 

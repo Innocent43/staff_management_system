@@ -25,6 +25,7 @@ class FaceEnrollmentOut(BaseModel):
 
 class FaceChallengeOut(BaseModel):
     require_face_verification: bool = False
+    require_location_verification: bool = False
     challenge_id: str | None = None
     expected_action: str | None = None
     expires_in: int | None = None

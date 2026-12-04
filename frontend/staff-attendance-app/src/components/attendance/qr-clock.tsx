@@ -35,7 +35,7 @@ type PendingAttendance = {
   qrToken: string;
   eventType: "clock_in" | "clock_out";
   requestId: string;
-  location: Awaited<ReturnType<typeof getDeviceLocation>>;
+  location: Awaited<ReturnType<typeof getDeviceLocation>> | null;
   challenge: AttendanceFaceChallenge;
 };
 
@@ -69,67 +69,78 @@ export function QrClock() {
 
   const eventType = status.data.clocked_in ? "clock_out" : "clock_in";
 
+
+
+
+
   async function handleScan(text: string | undefined) {
-    if (
-      !text ||
-      scanLock.current ||
-      gettingLocation ||
-      challengeMutation.isPending ||
-      clock.isPending ||
-      clock.isSuccess ||
-      clock.isError
-    ) {
-      return;
+  if (
+    !text ||
+    scanLock.current ||
+    gettingLocation ||
+    challengeMutation.isPending ||
+    clock.isPending ||
+    clock.isSuccess ||
+    clock.isError
+  ) {
+    return;
+  }
+
+  scanLock.current = true;
+  setLocationError(null);
+  setCameraError(null);
+
+  try {
+    const requestId = crypto.randomUUID();
+
+    // First, check which verification methods this workplace requires.
+    const challenge = await challengeMutation.mutateAsync({
+      qr_token: text,
+      event_type: eventType,
+      request_id: requestId,
+    });
+
+    // Request GPS only when the workplace requires it.
+    let location: Awaited<ReturnType<typeof getDeviceLocation>> | null = null;
+
+    if (challenge.require_location_verification) {
+      setGettingLocation(true);
+      location = await getDeviceLocation();
     }
 
-    scanLock.current = true;
-    setGettingLocation(true);
-    setLocationError(null);
-    setCameraError(null);
-
-    try {
-      const location = await getDeviceLocation();
-
-      const requestId = crypto.randomUUID();
-
-      const challenge = await challengeMutation.mutateAsync({
+    // If face verification is not required, submit attendance directly.
+    if (!challenge.require_face_verification) {
+      clock.mutate({
         qr_token: text,
         event_type: eventType,
         request_id: requestId,
+        ...(location ?? {}),
       });
 
-      if (!challenge.require_face_verification) {
-        clock.mutate({
-          qr_token: text,
-          event_type: eventType,
-          request_id: requestId,
-          ...location,
-        });
-
-        return;
-      }
-
-      if (!challenge.challenge_id || !challenge.expected_action) {
-        throw new Error(
-          "The face verification challenge is incomplete. Please scan again.",
-        );
-      }
-
-      setPendingAttendance({
-        qrToken: text,
-        eventType,
-        requestId,
-        location,
-        challenge,
-      });
-    } catch (error) {
-      setLocationError(getErrorMessage(error));
-      scanLock.current = false;
-    } finally {
-      setGettingLocation(false);
+      return;
     }
-  }
 
+    if (!challenge.challenge_id || !challenge.expected_action) {
+      throw new Error(
+        "The face verification challenge is incomplete. Please scan again.",
+      );
+    }
+
+    // Face camera opens only when face verification is required.
+    setPendingAttendance({
+      qrToken: text,
+      eventType,
+      requestId,
+      location: location,
+      challenge,
+    });
+  } catch (error) {
+    setLocationError(getErrorMessage(error));
+    scanLock.current = false;
+  } finally {
+    setGettingLocation(false);
+  }
+}
   function handleFaceVerified(token: string) {
     if (!pendingAttendance) return;
 

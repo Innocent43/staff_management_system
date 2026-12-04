@@ -90,7 +90,7 @@ def request_attendance_challenge(
     workplace = check_qr_token(db, membership, data.qr_token)
 
     if not workplace.require_face_verification:
-        return FaceChallengeOut(require_face_verification=False)
+        return FaceChallengeOut(require_face_verification=False,require_location_verification=workplace.require_location_verification,)
         # raise HTTPException(
         #     status_code=status.HTTP_400_BAD_REQUEST,
         #     detail="Face verification is not required at this workplace.",
@@ -103,7 +103,7 @@ def request_attendance_challenge(
             event_type=data.event_type.value,
             request_id=data.request_id,
         )
-        return FaceChallengeOut(require_face_verification=True,**challenge)
+        return FaceChallengeOut(require_face_verification=True,require_location_verification=workplace.require_location_verification,**challenge,)
 
     except FaceAttendanceUnavailable as exc:
         raise HTTPException(
