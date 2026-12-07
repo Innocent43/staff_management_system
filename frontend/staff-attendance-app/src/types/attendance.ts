@@ -4,6 +4,7 @@ export type PresenceStatus = "clocked_in" | "clocked_out" | "not_in"
 export type TodayRow = {
     employee_id: number
     employee_name: string
+    job_title: string | null
     status: PresenceStatus
     since: string | null
     late_minutes: number

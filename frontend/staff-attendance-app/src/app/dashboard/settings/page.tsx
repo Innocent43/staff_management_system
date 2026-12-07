@@ -1,5 +1,9 @@
 import { ProfilePictureSettings } from "@/components/settings/profile-picture-settings";
 import { FaceVerificationSettings } from "@/components/settings/face-verification-settings";
+import { AccountDetailsSettings } from "@/components/settings/account-details-settings";
+import { ChangePasswordSettings } from "@/components/settings/change-password-settings";
+import { EmailChangeSettings } from "@/components/settings/email-change-settings";
+import { ActiveSessionsSettings } from "@/components/settings/active-sessions-settings";
 
 export default function SettingsPage() {
   return (
@@ -14,6 +18,10 @@ export default function SettingsPage() {
       </div>
 
       <ProfilePictureSettings />
+      <AccountDetailsSettings />
+      <EmailChangeSettings />
+      <ChangePasswordSettings />
+      <ActiveSessionsSettings />
       <FaceVerificationSettings />
     </div>
   );

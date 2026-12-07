@@ -15,6 +15,7 @@ export type EmployeeUser = {
 export type Employee = {
   id: number;
   staff_code: string | null;
+  job_title: string | null;
   wage_type: WageType;
   wage_rate: string;
   start_date: string | null; // "2026-11-06" (date only)
@@ -49,6 +50,7 @@ export type InviteResult = {
 
 export type EmployeeUpdateInput = {
   staff_code?: string | null;
+  job_title?: string | null;
   start_date?: string | null;
   schedule_id?: number | null;
   wage_type?: WageType;

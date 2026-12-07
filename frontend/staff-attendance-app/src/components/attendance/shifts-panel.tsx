@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -19,12 +20,12 @@ export function ShiftsPanel() {
   const timeZone = useBusinessTimezone();
   const { people } = useEmployeeOptions();
 
-  // Passing a FUNCTION to useState runs it once, on the first render only
   const [range, setRange] = useState(() => ({
     from: toDateInput(daysAgo(6), timeZone),
     to: toDateInput(new Date(), timeZone),
   }));
-  const [employeeId, setEmployeeId] = useState(""); // "" means everyone
+
+  const [employeeId, setEmployeeId] = useState("");
 
   return (
     <div className="space-y-4">
@@ -34,7 +35,8 @@ export function ShiftsPanel() {
           to={range.to}
           onChange={(from, to) => setRange({ from, to })}
         />
-        <div className="sm:w-56">
+
+        <div className="w-full sm:w-56">
           <select
             value={employeeId}
             onChange={(e) => setEmployeeId(e.target.value)}
@@ -59,66 +61,212 @@ export function ShiftsPanel() {
   );
 }
 
-type TableProps = { dateFrom: string; dateTo: string; employeeId?: number };
+type TableProps = {
+  dateFrom: string;
+  dateTo: string;
+  employeeId?: number;
+};
 
-function ShiftsTable({ dateFrom, dateTo, employeeId }: TableProps) {
+function ShiftsTable({
+  dateFrom,
+  dateTo,
+  employeeId,
+}: TableProps) {
   const timeZone = useBusinessTimezone();
-  const { data, error, isPending, isPlaceholderData, refetch } = useShifts({
+
+  const {
+    data,
+    error,
+    isPending,
+    isPlaceholderData,
+    refetch,
+  } = useShifts({
     date_from: dateFrom,
     date_to: dateTo,
     employee_id: employeeId,
   });
 
-  if (error) return <ErrorState message={error.message} onRetry={() => refetch()} />;
-  if (isPending) return <Skeleton className="h-48 w-full" />;
+  if (error) {
+    return (
+      <ErrorState
+        message={error.message}
+        onRetry={() => refetch()}
+      />
+    );
+  }
+
+  if (isPending) {
+    return <Skeleton className="h-48 w-full" />;
+  }
+
   if (data.length === 0) {
-    return <EmptyState title="No shifts found" text="Try a wider date range." />;
+    return (
+      <EmptyState
+        title="No shifts found"
+        text="Try a wider date range."
+      />
+    );
   }
 
   return (
-    <TableShell
-      columns={["Employee", "Date", "In", "Out", "Worked", "Late", "Flags"]}
-      dimmed={isPlaceholderData}
-    >
-      {data.map((shift) => (
-        <tr
-          key={`${shift.employee_id}-${shift.clock_in ?? shift.clock_out}`}
-          className="border-t border-navy-100"
-        >
-<td className="px-4 py-3">
-  <div className="flex items-center gap-3">
-    <Avatar
-      name={shift.employee_name}
-      imageUrl={shift.profile_image_url}
-      size="sm"
-    />
-    <span className="font-medium text-navy-900">{shift.employee_name}</span>
-  </div>
-</td>          
+    <div className={isPlaceholderData ? "opacity-60" : ""}>
+      {/* Mobile shift cards */}
+      <div className="space-y-3 md:hidden">
+        {data.map((shift) => (
+          <div
+            key={`${shift.employee_id}-${shift.clock_in ?? shift.clock_out}`}
+            className="rounded-xl border border-navy-100 bg-white p-4 shadow-sm"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar
+                name={shift.employee_name}
+                imageUrl={shift.profile_image_url}
+                size="sm"
+              />
 
-<td className="px-4 py-3">
-            {formatDate(shift.clock_in ?? shift.clock_out, timeZone)}
-          </td>
-          <td className="px-4 py-3">{formatTime(shift.clock_in, timeZone)}</td>
-          <td className="px-4 py-3">{formatTime(shift.clock_out, timeZone)}</td>
-          <td className="px-4 py-3">{formatDuration(shift.duration_minutes)}</td>
-          <td className="px-4 py-3">
-            {shift.late_minutes > 0 ? formatDuration(shift.late_minutes) : "-"}
-          </td>
-          <td className="px-4 py-3">
-            <div className="flex flex-wrap gap-1">
-              {shift.flags.map((flag) => (
-                <span
-                  key={flag}
-                  className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800"
-                >
-                  {flag.replace(/_/g, " ")}
-                </span>
-              ))}
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-navy-900">
+                  {shift.employee_name}
+                </p>
+
+                <p className="text-sm text-navy-600">
+                  {formatDate(
+                    shift.clock_in ?? shift.clock_out,
+                    timeZone,
+                  )}
+                </p>
+              </div>
             </div>
-          </td>
-        </tr>
-      ))}
-    </TableShell>
+
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs font-medium text-navy-500">
+                  Clock in
+                </p>
+                <p className="mt-1 text-sm font-medium text-navy-900">
+                  {formatTime(shift.clock_in, timeZone)}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs font-medium text-navy-500">
+                  Clock out
+                </p>
+                <p className="mt-1 text-sm font-medium text-navy-900">
+                  {formatTime(shift.clock_out, timeZone)}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs font-medium text-navy-500">
+                  Worked
+                </p>
+                <p className="mt-1 text-sm font-semibold text-navy-900">
+                  {formatDuration(shift.duration_minutes)}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs font-medium text-navy-500">
+                  Late
+                </p>
+                <p className="mt-1 text-sm font-medium text-navy-900">
+                  {shift.late_minutes > 0
+                    ? formatDuration(shift.late_minutes)
+                    : "—"}
+                </p>
+              </div>
+            </div>
+
+            {shift.flags.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-navy-100 pt-3">
+                {shift.flags.map((flag) => (
+                  <span
+                    key={flag}
+                    className="rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800"
+                  >
+                    {flag.replace(/_/g, " ")}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden md:block">
+        <TableShell
+          columns={[
+            "Employee",
+            "Date",
+            "In",
+            "Out",
+            "Worked",
+            "Late",
+            "Flags",
+          ]}
+          dimmed={isPlaceholderData}
+        >
+          {data.map((shift) => (
+            <tr
+              key={`${shift.employee_id}-${shift.clock_in ?? shift.clock_out}`}
+              className="border-t border-navy-100"
+            >
+              <td className="px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <Avatar
+                    name={shift.employee_name}
+                    imageUrl={shift.profile_image_url}
+                    size="sm"
+                  />
+                  <span className="font-medium text-navy-900">
+                    {shift.employee_name}
+                  </span>
+                </div>
+              </td>
+
+              <td className="px-4 py-3">
+                {formatDate(
+                  shift.clock_in ?? shift.clock_out,
+                  timeZone,
+                )}
+              </td>
+
+              <td className="px-4 py-3">
+                {formatTime(shift.clock_in, timeZone)}
+              </td>
+
+              <td className="px-4 py-3">
+                {formatTime(shift.clock_out, timeZone)}
+              </td>
+
+              <td className="px-4 py-3">
+                {formatDuration(shift.duration_minutes)}
+              </td>
+
+              <td className="px-4 py-3">
+                {shift.late_minutes > 0
+                  ? formatDuration(shift.late_minutes)
+                  : "—"}
+              </td>
+
+              <td className="px-4 py-3">
+                <div className="flex flex-wrap gap-1">
+                  {shift.flags.map((flag) => (
+                    <span
+                      key={flag}
+                      className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800"
+                    >
+                      {flag.replace(/_/g, " ")}
+                    </span>
+                  ))}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </TableShell>
+      </div>
+    </div>
   );
 }

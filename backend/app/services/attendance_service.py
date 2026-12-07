@@ -412,77 +412,99 @@ def list_shifts(db: Session, actor: Membership,filters: ShiftFilters)->list[Shif
 def _is_today(moment: datetime | None, today, timezone_name: str)->bool:
     return moment is not None and local_date(moment,timezone_name) == today
 
-
-def get_today(db: Session, actor: Membership)->list[TodayRowOut]:
+def get_today(db: Session, actor: Membership) -> list[TodayRowOut]:
     timezone_name = actor.business.timezone
-    today = local_date(datetime.now(timezone.utc),timezone_name)
-    window_start = local_day_start(today,timezone_name) - timedelta(days=1)
-    window_end = local_day_end(today,timezone_name)
+    today = local_date(datetime.now(timezone.utc), timezone_name)
+    window_start = local_day_start(today, timezone_name) - timedelta(days=1)
+    window_end = local_day_end(today, timezone_name)
 
-    profiles = db.scalars(_profiles_query(actor).join(EmployeeProfile.membership).where(Membership.status == MembershipStatus.active)).all()
+    profiles = db.scalars(
+        _profiles_query(actor)
+        .join(EmployeeProfile.membership)
+        .where(Membership.status == MembershipStatus.active)
+    ).all()
 
-    events_by_employee = _events_by_employee(db,actor,window_start,window_end)
+    events_by_employee = _events_by_employee(
+        db, actor, window_start, window_end
+    )
 
     rows = []
+
     for profile in profiles:
         name = profile.membership.user.full_name
         user = profile.membership.user
 
         profile_image_url = (
-    generate_image_url(user.profile_image_key)
-    if user.profile_image_key
-    else None
-)
-        shifts = build_shifts(profile,events_by_employee.get(profile.id,[]))
+            generate_image_url(user.profile_image_key)
+            if user.profile_image_key
+            else None
+        )
+
+        shifts = build_shifts(
+            profile,
+            events_by_employee.get(profile.id, [])
+        )
 
         active_shifts = [
-            shift for shift in shifts if "in_progress" in shift.flags
+            shift for shift in shifts
+            if "in_progress" in shift.flags
         ]
 
         if active_shifts:
             current_shift = active_shifts[-1]
 
-            rows.append(TodayRowOut(
-                employee_id=profile.id,
-                employee_name=name,
-                profile_image_url=profile_image_url,
-                status="clocked_in",
-                since=current_shift.clock_in,
-                late_minutes=current_shift.late_minutes,
-            ))
+            rows.append(
+                TodayRowOut(
+                    employee_id=profile.id,
+                    employee_name=name,
+                    job_title=profile.job_title,
+                    profile_image_url=profile_image_url,
+                    status="clocked_in",
+                    since=current_shift.clock_in,
+                    late_minutes=current_shift.late_minutes,
+                )
+            )
 
             continue
 
-            # Otherwise, find this employee's latest shift today.
-
         todays_shifts = [
-            shift for shift in shifts if (
-                _is_today(shift.clock_in,today,timezone_name) or _is_today(shift.clock_out,today,timezone_name)
+            shift for shift in shifts
+            if (
+                _is_today(shift.clock_in, today, timezone_name)
+                or _is_today(shift.clock_out, today, timezone_name)
             )
         ]
 
         if todays_shifts:
             last_shift = todays_shifts[-1]
 
-            rows.append(TodayRowOut(
-                employee_id=profile.id,
-                employee_name=name,
-                profile_image_url=profile_image_url,
-                status="clocked_out",
-                since=last_shift.clock_in or last_shift.clock_out,
-                late_minutes=last_shift.late_minutes,
-            ))
+            rows.append(
+                TodayRowOut(
+                    employee_id=profile.id,
+                    employee_name=name,
+                    job_title=profile.job_title,
+                    profile_image_url=profile_image_url,
+                    status="clocked_out",
+                    since=last_shift.clock_in or last_shift.clock_out,
+                    late_minutes=last_shift.late_minutes,
+                )
+            )
 
         else:
-            rows.append(TodayRowOut(
-                employee_id=profile.id,
-                employee_name=name,
-                profile_image_url=profile_image_url,
-                status="not_in",
-                since=None,
-                late_minutes=0,
-            ))
+            rows.append(
+                TodayRowOut(
+                    employee_id=profile.id,
+                    employee_name=name,
+                    job_title=profile.job_title,
+                    profile_image_url=profile_image_url,
+                    status="not_in",
+                    since=None,
+                    late_minutes=0,
+                )
+            )
+
     rows.sort(key=lambda row: row.employee_name.lower())
+
     return rows
 
 

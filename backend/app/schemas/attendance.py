@@ -144,11 +144,11 @@ class ShiftOut(BaseModel):
 class TodayRowOut(BaseModel):
     employee_id: int
     employee_name: str
+    job_title: str | None = None
     profile_image_url: str | None = None
-    status: Literal["clocked_in","clocked_out", "not_in"]
+    status: Literal["clocked_in", "clocked_out", "not_in"]
     since: datetime | None
     late_minutes: int
-
 
 class ManualEventCreate(BaseModel):
     model_config=ConfigDict(str_strip_whitespace=True)

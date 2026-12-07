@@ -82,8 +82,12 @@ function Header({ employee }: { employee: Employee }) {
               <h1 className="line-clamp-2 break-words text-xl font-semibold text-navy-900">
                 {employee.user.full_name}
               </h1>
-
-              <p className="break-all text-sm text-navy-500">
+              {employee.job_title && (
+  <p className="text-sm font-medium text-navy-700">
+    {employee.job_title}
+  </p>
+)}
+        <p className="break-all text-sm text-navy-500">
                 {employee.user.email}
               </p>
             </div>
@@ -122,6 +126,7 @@ function Header({ employee }: { employee: Employee }) {
 
 const schema = z.object({
   staff_code: z.string().trim().max(30, "Max 30 characters"),
+  job_title: z.string().trim().max(100, "Max 100 characters"),
   start_date: z.string(),
   schedule_id: z.string(),
   wage_type: z.enum(["hourly", "daily", "fixed"]),
@@ -147,6 +152,7 @@ function EmployeeForm({ employee }: { employee: Employee }) {
     resolver: zodResolver(schema),
     defaultValues: {
       staff_code: employee.staff_code ?? "",
+      job_title: employee.job_title ?? "",
       start_date: employee.start_date ?? "",
       schedule_id: employee.schedule_id?.toString() ?? "",
       wage_type: employee.wage_type,
@@ -157,6 +163,7 @@ function EmployeeForm({ employee }: { employee: Employee }) {
   function onSubmit(values: FormValues) {
     update.mutate({
       staff_code: values.staff_code || null,
+      job_title: values.job_title || null,
       start_date: values.start_date || null,
       schedule_id: values.schedule_id ? Number(values.schedule_id) : null,
       wage_type: values.wage_type,
@@ -184,6 +191,13 @@ function EmployeeForm({ employee }: { employee: Employee }) {
           <input className={INPUT_CLASS} {...register("staff_code")} />
         </Field>
 
+        <Field label="Job title" error={errors.job_title?.message}>
+  <input
+    className={INPUT_CLASS}
+    placeholder="e.g. Accountant, HR Manager"
+    {...register("job_title")}
+  />
+</Field>
         <Field label="Start date" error={errors.start_date?.message}>
           <input
             type="date"

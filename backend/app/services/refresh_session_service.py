@@ -261,7 +261,7 @@ def list_active_sessions(
 
     return [
         {
-            "family_id": session.family_id,
+            "family_id": str(session.family_id),
             "ip_address": session.ip_address,
             "user_agent": session.user_agent,
             "created_at": session.created_at,

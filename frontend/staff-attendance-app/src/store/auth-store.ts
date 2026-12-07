@@ -1,25 +1,21 @@
-import { create } from "zustand";
 
-const TOKEN_KEY = "access_token";
+import { create } from "zustand";
 
 type AuthState = {
   token: string | null;
   ready: boolean;
-  loadToken: () => void;
   setToken: (token: string) => void;
+  setReady: (ready: boolean) => void;
   logout: () => void;
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
   token: null,
   ready: false,
-  loadToken: () => set({ token: localStorage.getItem(TOKEN_KEY), ready: true }),
-  setToken: (token) => {
-    localStorage.setItem(TOKEN_KEY, token);
-    set({ token });
-  },
-  logout: () => {
-    localStorage.removeItem(TOKEN_KEY);
-    set({ token: null });
-  },
+
+  setToken: (token) => set({ token, ready: true }),
+
+  setReady: (ready) => set({ ready }),
+
+  logout: () => set({ token: null, ready: true }),
 }));

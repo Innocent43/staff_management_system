@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -22,27 +23,38 @@ const TABS: { value: TabValue; label: string }[] = [
 export default function AttendancePage() {
   const [tab, setTab] = useState<TabValue>("today");
   const [adding, setAdding] = useState(false);
-    // const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; 
-    const timezone = useBusinessTimezone()
-
+  const timezone = useBusinessTimezone();
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-navy-900">Attendance</h1>
-        <Button onClick={() => setAdding(true)}>
-          <Plus className="size-4" /> Add entry
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-navy-900">
+            Attendance
+          </h1>
+          <p className="mt-1 text-sm text-navy-600">
+            Monitor attendance, shifts, and clocking activity.
+          </p>
+        </div>
+
+        <Button
+          onClick={() => setAdding(true)}
+          className="w-full sm:w-auto"
+        >
+          <Plus className="size-4" />
+          Add entry
         </Button>
       </div>
 
       <Tabs tabs={TABS} active={tab} onChange={setTab} />
 
- {/* needs attention */}
-      {tab === "today" && <TodayBoard timezone={timezone}/>}   
+      {tab === "today" && <TodayBoard timezone={timezone} />}
       {tab === "shifts" && <ShiftsPanel />}
       {tab === "events" && <EventsPanel />}
 
-      {adding && <ManualEntryDialog onClose={() => setAdding(false)} />}
+      {adding && (
+        <ManualEntryDialog onClose={() => setAdding(false)} />
+      )}
     </div>
   );
 }

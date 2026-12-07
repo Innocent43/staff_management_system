@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { ReactNode } from "react";
@@ -9,22 +10,24 @@ import { useMe } from "@/hooks/use-me";
 import { NAV_ITEMS } from "@/lib/permissions";
 
 export function RouteGuard({ children }: { children: ReactNode }) {
-  const pathname = usePathname(); // the current URL path, e.g. "/dashboard/employees/7"
+  const pathname = usePathname();
   const me = useMe();
 
-  // Find the menu item this URL belongs to. "/dashboard/employees/7" belongs to
-  // "/dashboard/employees". The home page "/dashboard" is open to everyone.
   const rule = NAV_ITEMS.find(
     (item) =>
       item.href !== "/dashboard" &&
       (pathname === item.href || pathname.startsWith(`${item.href}/`)),
   );
 
-  // No rule means every logged-in role may see it
   if (!rule) return <>{children}</>;
 
-  // Wait for the role before deciding, so restricted content never flashes
-  if (!me.data) return <Skeleton className="h-40 w-full" />;
+  if (me.isPending || !me.data) {
+    return <Skeleton className="h-40 w-full" />;
+  }
+
+  if (me.isError) {
+    return null;
+  }
 
   if (!rule.roles.includes(me.data.role)) {
     return (

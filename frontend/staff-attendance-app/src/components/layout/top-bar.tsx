@@ -1,6 +1,7 @@
 
 "use client";
 
+
 import { LogOut, Menu } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -8,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/store/auth-store";
 import type { MeResponse } from "@/types/auth";
 import { Avatar } from "../ui/avatar";
+
+import { logoutUser } from "@/services/auth";
 
 type TopBarProps = {
   me: MeResponse;
@@ -18,10 +21,14 @@ export function TopBar({ me, onOpenMenu }: TopBarProps) {
   const router = useRouter();
   const logout = useAuthStore((state) => state.logout);
 
-  function handleLogout() {
+async function handleLogout() {
+  try {
+    await logoutUser();
+  } finally {
     logout();
     router.replace("/login");
   }
+}
 
   return (
     <header className="sticky top-0 z-30 flex min-h-[76px] items-center justify-between gap-3 border-b border-line bg-white/95 px-3 backdrop-blur sm:px-6">
