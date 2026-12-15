@@ -21,6 +21,11 @@ from app.security.password import hash_password
 from app.security.tokens import generate_invite_token,hash_invite_token
 from app.services.email_service import send_invite_email
 
+from app.services.subscriptions.limits import (
+    lock_business_for_update,
+    ensure_employee_capacity,
+)
+
 logger = logging.getLogger(__name__)
 INVITED_VALID_DAYS=7
 
@@ -28,6 +33,7 @@ INVITED_VALID_DAYS=7
 def invite_employee(db: Session, inviter: Membership, data: InviteRequest)-> Membership:
     if data.role == Role.manager and inviter.role != Role.owner:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail="Only the owner can invite managers")
+    lock_business_for_update(db, inviter.business_id)
     email = data.email.lower()
 
     user = db.scalar(select(User).where(User.email == email))
@@ -42,6 +48,19 @@ def invite_employee(db: Session, inviter: Membership, data: InviteRequest)-> Mem
 
     if membership and membership.status == MembershipStatus.active:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail="This person already belongs to your business")
+
+    now = datetime.now(timezone.utc)
+
+    existing_valid_invite = (
+        membership is not None
+        and membership.status == MembershipStatus.invited
+        and membership.invite_expires_at is not None
+        and membership.invite_expires_at >= now
+        )
+
+    if not existing_valid_invite:
+        ensure_employee_capacity(db, inviter.business_id)
+
     if membership is None:
         membership = Membership(business_id=inviter.business_id,user=user)
         db.add(membership)

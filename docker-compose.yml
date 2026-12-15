@@ -66,6 +66,20 @@ services:
         condition: service_healthy
     command: sh -c 'rq worker --url "$REDIS_URL" emails'
 
+  subscription_scheduler:
+    build: ./backend
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    depends_on:
+      api:
+        condition: service_started
+    command: python -m scripts.subscription_scheduler
+
   
   frontend:
     build:

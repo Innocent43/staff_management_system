@@ -67,3 +67,25 @@ def hash_email_change_token(raw_token: str) -> str:
 def generate_email_change_token() -> tuple[str, str]:
     raw_token = secrets.token_urlsafe(32)
     return raw_token, hash_email_change_token(raw_token)
+
+
+def create_platform_admin_access_token(
+    user_id: int,
+    admin_id: int,
+) -> str:
+    expire = datetime.now(timezone.utc) + timedelta(
+        minutes=settings.access_token_expire_minute
+    )
+
+    payload = {
+        "sub": str(user_id),
+        "aid": admin_id,
+        "token_type": "platform_admin",
+        "exp": expire,
+    }
+
+    return jwt.encode(
+        payload,
+        settings.secret_key,
+        algorithm=ALGORITHM,
+    )

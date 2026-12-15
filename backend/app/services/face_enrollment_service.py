@@ -18,6 +18,7 @@ from app.services.audit_service import audit
 from app.services.face_encryption_service import encrypt_face_template
 
 from app.models.workplace_qr import WorkplaceQR
+from app.services.subscriptions.access import require_feature
 
 
 
@@ -25,6 +26,7 @@ def ensure_face_verification_enabled(
     db: Session,
     membership: Membership,
 ) -> None:
+    require_feature(db, membership.business_id, "face_verification")
     workplace_id = db.scalar(
         select(WorkplaceQR.id)
         .where(
@@ -52,6 +54,8 @@ def submit_face_enrollment(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only employees can submit face enrollment.",
         )
+
+    require_feature(db, actor.business_id, "face_verification")
 
     if consent_given is not True:
         raise HTTPException(

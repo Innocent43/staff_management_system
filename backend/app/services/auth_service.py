@@ -13,45 +13,85 @@ from app.models.employee_profile import EmployeeProfile
 from app.schemas.auth import RegisterRequest,LoginRequest,UpdateAccountDetailsRequest
 from app.security.password import verify_password,hash_password
 
+from app.services.subscriptions.lifecycle import create_initial_subscription
+
 logger = logging.getLogger(__name__)
 
 
 
-def register_business(db: Session, data: RegisterRequest)->Membership:
+
+def register_business(db: Session, data: RegisterRequest) -> Membership:
     email = data.email.lower()
 
     if db.scalar(select(User).where(User.email == email)):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail="Email already registered")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email already registered",
+        )
+
     if data.phone and db.scalar(select(User).where(User.phone == data.phone)):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT,detail="Phone already registered")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Phone already registered",
+        )
 
     business = Business(
-        name = data.business_name,
-        timezone = data.timezone,
-        currency = data.currency.upper()
+        name=data.business_name,
+        timezone=data.timezone,
+        currency=data.currency.upper(),
     )
 
     user = User(
-        full_name = data.full_name,
-        email = email,
-        phone = data.phone,
-        password_hash = hash_password(data.password)
+        full_name=data.full_name,
+        email=email,
+        phone=data.phone,
+        password_hash=hash_password(data.password),
     )
 
     membership = Membership(
-        business = business,
-        user = user,
-        role = Role.owner,
-        status = MembershipStatus.active
+        business=business,
+        user=user,
+        role=Role.owner,
+        status=MembershipStatus.active,
     )
 
-    profile = EmployeeProfile(business=business, membership=membership)
+    profile = EmployeeProfile(
+        business=business,
+        membership=membership,
+    )
 
     db.add(membership)
     db.add(profile)
-    db.commit()
-    logger.info("Business registered: business_id=%s user_id=%s", business.id, user.id)
+
+    try:
+        # Generate the business ID without committing the transaction.
+        db.flush()
+
+        # Create the initial trial subscription for this business.
+        create_initial_subscription(db, business.id)
+
+        # Save the business, owner, profile and subscription together.
+        db.commit()
+
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email or phone number already registered",
+        ) from exc
+
+    except Exception:
+        db.rollback()
+        raise
+
+    logger.info(
+        "Business registered: business_id=%s user_id=%s",
+        business.id,
+        user.id,
+    )
+
     return membership
+
 
 
 def login(db: Session, data: LoginRequest)-> Membership:
@@ -61,8 +101,15 @@ def login(db: Session, data: LoginRequest)-> Membership:
         logger.warning("Failed login attempt")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="incorrect email or password")
 
-    query = select(Membership).where(Membership.user_id ==user.id, Membership.status == MembershipStatus.active)
-
+    query = (
+    select(Membership)
+    .join(Business, Membership.business_id == Business.id)
+    .where(
+        Membership.user_id == user.id,
+        Membership.status == MembershipStatus.active,
+        Business.is_suspended.is_(False),
+    )
+    )
     if data.business_id:
         query = query.where(Membership.business_id == data.business_id)
     memberships = db.scalars(query).all()

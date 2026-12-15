@@ -29,12 +29,26 @@ def get_current_membership(credentials: HTTPAuthorizationCredentials = Depends(b
 
     membership = db.scalar(
     select(Membership)
-    .options(selectinload(Membership.user))
+    .options(
+        selectinload(Membership.user),
+        selectinload(Membership.business),
+    )
     .where(Membership.id == payload.get("mid"))
-)
+    )
 
-    if (membership is None or str(membership.user_id) != payload.get("sub") or membership.status != MembershipStatus.active or not membership.user.is_active):
+    if (
+    membership is None
+    or str(membership.user_id) != payload.get("sub")
+    or membership.status != MembershipStatus.active
+    or not membership.user.is_active
+):
         raise _unauthorized()
+
+    if membership.business.is_suspended:
+        raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="This business account is suspended",
+    )
 
     return membership
 

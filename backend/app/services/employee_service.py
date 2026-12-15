@@ -10,6 +10,11 @@ from app.models.work_schedule import WorkSchedule
 from app.schemas.employee import EmployeeUpdate
 from app.services.audit_service import log_action,to_log_value
 
+from app.services.subscriptions.limits import (
+    lock_business_for_update,
+    ensure_employee_capacity,
+)
+
 
 OWNER_ONLY_FIELDS = {"wage_type","wage_rate","role"}
 
@@ -131,23 +136,43 @@ def deactivate_employee(db: Session,actor: Membership,employee_id: int)->Employe
     return profile
 
 
-def reactivate_employee(db: Session,actor: Membership, employee_id: int)-> EmployeeProfile:
-    profile=get_employee(db,actor.business_id,employee_id)
+def reactivate_employee(
+    db: Session,
+    actor: Membership,
+    employee_id: int,
+) -> EmployeeProfile:
+    lock_business_for_update(db, actor.business_id)
+
+    profile = get_employee(db, actor.business_id, employee_id)
     membership = profile.membership
-    _check_can_manage(actor,profile)
+
+    _check_can_manage(actor, profile)
+
     if membership.status != MembershipStatus.deactivated:
-        raise HTTPException(status.HTTP_409_CONFLICT,"This employee is not deactivated")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This employee is not deactivated",
+        )
+
     if membership.user.password_hash is None:
-        raise HTTPException(status.HTTP_409_CONFLICT,"This person never accepted their invite . Send a new one instead .",)
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This person never accepted their invite. Send a new one instead.",
+        )
+
+    ensure_employee_capacity(db, actor.business_id)
 
     membership.status = MembershipStatus.active
+
     log_action(
-        db,business_id=actor.business_id,
+        db,
+        business_id=actor.business_id,
         actor_user_id=actor.user_id,
         action="employee.reactivated",
         entity_type="employee",
         entity_id=profile.id,
     )
+
     db.commit()
     return profile
 

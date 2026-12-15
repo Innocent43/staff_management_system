@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException, status
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session,selectinload
 
 from app.core.config import settings
 from app.models.refresh_session import RefreshSession
@@ -39,6 +39,7 @@ def create_refresh_session(
         family_id=uuid4(),
         expires_at=expires_at,
         last_used_at=datetime.now(timezone.utc),
+        login_at=datetime.now(timezone.utc),
         ip_address=ip_address,
         user_agent=user_agent,
 
@@ -104,16 +105,22 @@ def rotate_refresh_token(
 
     # Confirm that the selected business membership is still active.
     membership = db.scalar(
-        select(Membership)
-        .where(
-            Membership.id == session.membership_id,
-            Membership.user_id == session.user_id,
-            Membership.status == MembershipStatus.active,
-        )
-        .with_for_update()
+    select(Membership)
+    .options(selectinload(Membership.business))
+    .where(
+        Membership.id == session.membership_id,
+        Membership.user_id == session.user_id,
+        Membership.status == MembershipStatus.active,
+    )
+    .with_for_update()
     )
 
-    if user is None or not user.is_active or membership is None:
+    if (
+    user is None
+    or not user.is_active
+    or membership is None
+    or membership.business.is_suspended
+    ):
         db.execute(
             update(RefreshSession)
             .where(RefreshSession.family_id == session.family_id)
@@ -137,6 +144,7 @@ def rotate_refresh_token(
         family_id=session.family_id,
         expires_at=session.expires_at,
         last_used_at=now,
+        login_at=session.login_at,
         ip_address=session.ip_address,
         user_agent=session.user_agent,
     )

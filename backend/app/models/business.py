@@ -1,7 +1,6 @@
-
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.session import Base
@@ -21,13 +20,36 @@ class Business(Base):
         default="NGN",
     )
 
-    # Additional hours after a scheduled shift ends
-    # before an open attendance shift is flagged for review.
     open_shift_extra_hours: Mapped[int] = mapped_column(
         Integer,
         default=4,
         server_default="4",
     )
+
+    # Platform administrator suspension.
+    is_suspended: Mapped[bool] = mapped_column(
+        default=False,
+        server_default="false",
+    )
+
+    suspension_reason: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+    )
+
+    suspended_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    suspended_by_admin_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+        "platform_admins.id",
+        ondelete="SET NULL",
+        name="fk_businesses_suspended_by_admin_id_platform_admins",
+    ),
+    nullable=True,
+)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

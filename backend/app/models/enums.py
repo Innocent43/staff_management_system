@@ -56,3 +56,30 @@ class TaskPriority(str, enum.Enum):
 class PayStatus(str, enum.Enum):
     draft = "draft"
     approved = "approved"
+
+
+
+class SubscriptionStatus(str, enum.Enum):
+    trialing = "trialing"
+    active = "active"
+    past_due = "past_due"
+    canceled = "canceled"
+    expired = "expired"
+
+
+class BillingInterval(str, enum.Enum):
+    monthly = "monthly"
+    yearly = "yearly"
+
+
+class PaymentStatus(str, enum.Enum):
+    pending = "pending"
+    succeeded = "succeeded"
+    failed = "failed"
+    refunded = "refunded"
+
+
+class ManualPaymentStatus(str, enum.Enum):
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"

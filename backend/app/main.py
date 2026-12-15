@@ -1,5 +1,29 @@
 from fastapi import FastAPI
-from app.api import auth,employees,schedules,workplaces,attendance,audit_log,tasks,pay_summaries,wage_rules,reports,users,face
+from app.api import (
+    auth,
+    employees,
+    schedules,
+    workplaces,
+    attendance,
+    audit_log,
+    tasks,
+    pay_summaries,
+    wage_rules,
+    reports,
+    users,
+    face,
+    platform_admin_auth,
+    platform_settings,
+    platform_subscriptions,
+    platform_payments,
+    subscription_checkout,
+    paystack_webhook,
+    bachs_webhook,
+    platform_businesses,
+    platform_users,
+    platform_audit,
+    platform_dashboard,
+)
 from app.core.logging import setup_logging
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
@@ -29,6 +53,17 @@ app.add_middleware(
     allow_headers=["Authorization","Content-Type"],
 )
 app.include_router(auth.router)
+app.include_router(platform_admin_auth.router)
+app.include_router(platform_dashboard.router)
+app.include_router(platform_audit.router)
+app.include_router(platform_settings.router)
+app.include_router(platform_subscriptions.router)
+app.include_router(platform_payments.router)
+app.include_router(platform_businesses.router)
+app.include_router(platform_users.router)
+app.include_router(subscription_checkout.router)
+app.include_router(paystack_webhook.router)
+app.include_router(bachs_webhook.router)
 app.include_router(users.router)
 app.include_router(face.router)
 app.include_router(employees.router)

@@ -12,6 +12,8 @@ from app.schemas.attendance import ShiftFilters
 from app.schemas.pay import PaySummaryFilters
 from app.security.dependencies import require_roles
 
+from app.services.subscriptions.access import require_feature
+
 from app.services import report_service
 
 router = APIRouter(prefix="/reports",tags=["Reports"])
@@ -33,11 +35,15 @@ def csv_response(content: str,filename: str)->Response:
 
 @router.get("/attendance.csv")
 def attendance_report(filters: Annotated[ShiftFilters,Query()],membership: Membership = manager_or_owner,db: Session = Depends(get_db)):
+    require_feature(db, membership.business_id, "report_exports")
     content = report_service.attendance_csv(db,membership,filters)
     return csv_response(content,f"attendance_{filters.date_from}_{filters.date_to}.csv")
 
 
 @router.get("/pay-summaries.csv")
 def pay_summaries_report(filters: Annotated[PaySummaryFilters,Query()],membership: Membership = manager_or_owner,db: Session = Depends(get_db)):
+
+    require_feature(db, membership.business_id, "report_exports")
+    require_feature(db, membership.business_id, "payroll")
     content = report_service.pay_summaries_csv(db,membership,filters)
     return csv_response(content, "pay-summaries.csv")

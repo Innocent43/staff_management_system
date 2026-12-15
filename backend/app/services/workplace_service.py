@@ -15,6 +15,11 @@ from app.security.qr_tokens import (
     create_qr_token,
     generate_workplace_secret,
 )
+
+from app.services.subscriptions.limits import (
+    lock_business_for_update,
+    ensure_workplace_capacity,
+)
 from app.services.audit_service import audit
 
 
@@ -92,6 +97,9 @@ def create_workplace(
     actor: Membership,
     data: WorkplaceCreate,
 ) -> WorkplaceQR:
+    lock_business_for_update(db, actor.business_id)
+    ensure_workplace_capacity(db, actor.business_id)
+    
     _validate_coordinates(data.latitude, data.longitude)
 
     _validate_location_requirement(

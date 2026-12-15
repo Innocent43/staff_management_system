@@ -43,6 +43,13 @@ class RefreshSession(Base):
         server_default=func.now(),
     )
 
+    # Original time this login session was created.
+    login_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
     # Absolute expiry shared by every token in this session.
     expires_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

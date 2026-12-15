@@ -24,8 +24,19 @@ from app.services.pay_calculator import calculate_pay
 from app.services.shift_service import build_shifts
 from app.services.wage_rule_service import get_wage_rule
 
+from app.services.subscriptions.access import require_feature
 
 
+
+def _require_payroll_feature(
+    db: Session,
+    actor: Membership,
+) -> None:
+    require_feature(
+        db,
+        actor.business_id,
+        "payroll",
+    )
 
 def _load_employee():
     return (
@@ -84,6 +95,7 @@ def _reload(db: Session,summary_ids: list[int])->list[PaySummary]:
 
 
 def generate_summaries(db: Session,actor: Membership,data: PayGenerateRequest)->PayGenerateOut:
+    _require_payroll_feature(db, actor)
     rule = get_wage_rule(db,actor)
     profiles = _find_profiles(db,actor,data.employee_id)
     profile_ids = [profile.id for profile in profiles]
@@ -158,16 +170,19 @@ def _build_query(actor: Membership,filters: PaySummaryFilters):
 
 
 def list_summaries(db: Session, actor: Membership,filters: PaySummaryListFilters)->list[PaySummary]:
+    _require_payroll_feature(db, actor)
     query = _build_query(actor,filters).limit(filters.limit).offset(filters.offset)
     return list(db.scalars(query).all())
 
 
 def list_all_summaries(db: Session, actor: Membership,filters: PaySummaryFilters)->list[PaySummary]:
+    _require_payroll_feature(db, actor)
     return list(db.scalars(_build_query(actor,filters)).all())
 
 
 
 def get_summary(db: Session, actor: Membership, summary_id: int)-> PaySummary:
+    _require_payroll_feature(db, actor)
     summary = db.scalar(select(PaySummary).where(PaySummary.id == summary_id,PaySummary.business_id == actor.business_id).options(_load_employee()))
 
     is_hidden = (summary is not None and actor.role != Role.owner and summary.employee.membership.role != Role.employee)
@@ -179,6 +194,7 @@ def get_summary(db: Session, actor: Membership, summary_id: int)-> PaySummary:
 
 
 def adjust_summary(db: Session,actor: Membership,summary_id: int,data:PayAdjustment)->PaySummary:
+    _require_payroll_feature(db, actor)
     summary = get_summary(db,actor,summary_id)
 
     if summary.status == PayStatus.approved:
@@ -203,6 +219,7 @@ def _has_changed(summary: PaySummary,figures: PayFigures)->bool:
 
 
 def approve_summary(db: Session,actor: Membership,summary_id: int)->PaySummary:
+    _require_payroll_feature(db, actor)
     summary = get_summary(db,actor,summary_id)
 
     if summary.status == PayStatus.approved:

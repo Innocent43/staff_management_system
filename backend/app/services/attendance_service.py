@@ -24,6 +24,8 @@ from app.services import employee_service
 from app.services.audit_service import audit
 from app.services.location_service import verify_workplace_location
 
+from app.services.subscriptions.access import require_feature
+
 
 from app.services.face_attendance_service import (
     FaceAttendanceInvalid,
@@ -185,6 +187,11 @@ def clock(
     face_verified_at = None
 
     if workplace.require_face_verification:
+        require_feature(
+            db,
+            actor.business_id,
+            "face_verification",
+            )
         if not data.face_verification_token:
             raise HTTPException(
                 status.HTTP_403_FORBIDDEN,
