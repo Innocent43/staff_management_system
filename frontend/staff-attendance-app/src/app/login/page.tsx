@@ -17,6 +17,7 @@ export default function LoginPage() {
           >
             Register your business
           </Link>
+          <Link href="/platform-admin/login"> Admin login</Link>
         </>
       }
     >
