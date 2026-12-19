@@ -1,1 +1,1 @@
-export const APP_NAME="StaffTrack"
+export const APP_NAME="Staflo"

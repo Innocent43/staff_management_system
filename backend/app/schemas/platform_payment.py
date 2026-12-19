@@ -44,3 +44,27 @@ class ManualPaymentRecordOut(BaseModel):
     description: str | None
     paid_at: datetime | None
     created_at: datetime
+
+
+
+
+class PlatformPaymentTransactionOut(BaseModel):
+    id: int
+    business_id: int
+    business_name: str
+    payment_provider: str
+    provider_payment_id: str | None
+    amount_minor: int
+    currency: str
+    status: PaymentStatus
+    payment_method: str | None
+    description: str | None
+    paid_at: datetime | None
+    created_at: datetime
+
+
+class PlatformPaymentListOut(BaseModel):
+    items: list[PlatformPaymentTransactionOut]
+    total: int
+    limit: int
+    offset: int
