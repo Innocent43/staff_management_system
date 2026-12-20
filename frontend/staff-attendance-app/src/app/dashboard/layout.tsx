@@ -17,9 +17,10 @@ export default function DashboardLayout({
   children: ReactNode;
 }) {
   const { data: me, isPending, isError, refetch } = useMe();
-  const [menuOpen, setMenuOpen] = useState(false);
 
-  // Prevent background scrolling and support closing the drawer with Escape.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
   useEffect(() => {
     if (!menuOpen) return;
 
@@ -27,9 +28,7 @@ export default function DashboardLayout({
     document.body.style.overflow = "hidden";
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-      }
+      if (event.key === "Escape") setMenuOpen(false);
     }
 
     window.addEventListener("keydown", handleKeyDown);
@@ -46,9 +45,9 @@ export default function DashboardLayout({
         <Alert>
           We could not load your account. Check your connection and try again.
         </Alert>
-       <Button onClick={() => refetch()} className="min-h-11 w-full">
-  Try again
-</Button>
+        <Button onClick={() => refetch()} className="min-h-11 w-full">
+          Try again
+        </Button>
       </main>
     );
   }
@@ -65,21 +64,23 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-surface lg:flex">
-      {/* Desktop sidebar */}
-      <aside className="hidden w-[272px] shrink-0 bg-brand-950 lg:block">
+      <aside
+        className={`hidden shrink-0 bg-brand-950 transition-[width] duration-200 lg:block ${
+          sidebarCollapsed ? "w-20" : "w-[272px]"
+        }`}
+      >
         <div className="sticky top-0 h-screen overflow-y-auto">
-          <Sidebar role={me.role} />
+          <Sidebar role={me.role} collapsed={sidebarCollapsed} />
         </div>
       </aside>
 
-      {/* Mobile navigation drawer */}
       {menuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label="Close navigation menu"
             onClick={() => setMenuOpen(false)}
-            className="absolute inset-0 size-full cursor-default bg-slate-950/60 backdrop-blur-[2px]"
+            className="absolute inset-0 size-full bg-slate-950/60 backdrop-blur-[2px]"
           />
 
           <aside
@@ -107,11 +108,12 @@ export default function DashboardLayout({
         </div>
       )}
 
-      {/* Main application area */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <TopBar
           me={me}
           onOpenMenu={() => setMenuOpen(true)}
+          onToggleSidebar={() => setSidebarCollapsed((current) => !current)}
+          sidebarCollapsed={sidebarCollapsed}
         />
 
         <main className="w-full flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">

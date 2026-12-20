@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -16,23 +17,40 @@ import { useAuthStore } from "@/store/auth-store";
 export function LoginForm() {
   const router = useRouter();
   const setToken = useAuthStore((state) => state.setToken);
+
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema) });
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+  });
 
   async function onSubmit(values: LoginFormValues) {
     setServerError(null);
+
     try {
       const { access_token } = await login(values);
       setToken(access_token);
-      router.push("/dashboard");
+
+      const params = new URLSearchParams(window.location.search);
+      const requestedNext = params.get("next");
+
+      const next =
+        requestedNext &&
+        requestedNext.startsWith("/") &&
+        !requestedNext.startsWith("//")
+          ? requestedNext
+          : "/dashboard";
+
+      router.replace(next);
     } catch (error) {
       setServerError(
-        error instanceof ApiError ? error.message : "Something went wrong. Please try again.",
+        error instanceof ApiError
+          ? error.message
+          : "Something went wrong. Please try again.",
       );
     }
   }
@@ -48,6 +66,7 @@ export function LoginForm() {
         error={errors.email?.message}
         {...register("email")}
       />
+
       <Input
         label="Password"
         type="password"

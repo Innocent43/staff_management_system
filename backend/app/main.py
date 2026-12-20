@@ -23,6 +23,7 @@ from app.api import (
     platform_users,
     platform_audit,
     platform_dashboard,
+    public_subscriptions,
 )
 from app.core.logging import setup_logging
 from fastapi.middleware.cors import CORSMiddleware
@@ -59,6 +60,7 @@ app.include_router(platform_audit.router)
 app.include_router(platform_settings.router)
 app.include_router(platform_subscriptions.router)
 app.include_router(platform_payments.router)
+app.include_router(public_subscriptions.router)
 app.include_router(platform_businesses.router)
 app.include_router(platform_users.router)
 app.include_router(subscription_checkout.router)

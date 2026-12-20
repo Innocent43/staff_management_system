@@ -1,4 +1,6 @@
 
+"use client";
+
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -27,7 +29,11 @@ export function useMe() {
       query.error instanceof ApiError &&
       query.error.status === 401
     ) {
-      router.replace("/login");
+      const currentPath =
+        window.location.pathname + window.location.search;
+
+      const next = encodeURIComponent(currentPath);
+      router.replace(`/login?next=${next}`);
     }
   }, [query.isError, query.error, router]);
 
