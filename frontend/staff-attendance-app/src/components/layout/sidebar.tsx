@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import { APP_NAME } from "@/lib/constants";
@@ -19,12 +20,14 @@ type SidebarProps = {
   role: Role;
   collapsed?: boolean;
   onNavigate?: () => void;
+  onToggleSidebar?: () => void;
 };
 
 export function Sidebar({
   role,
   collapsed = false,
   onNavigate,
+  onToggleSidebar,
 }: SidebarProps) {
   const pathname = usePathname();
   const items = navItemsFor(role);
@@ -43,30 +46,54 @@ export function Sidebar({
         collapsed ? "items-center px-2" : "px-4",
       )}
     >
-      <Link
-        href="/dashboard"
-        onClick={onNavigate}
-        title={collapsed ? APP_NAME : undefined}
+      <div
         className={cn(
-          "mb-9 flex min-h-12 items-center rounded-xl py-2",
-          collapsed ? "justify-center px-1" : "gap-3 px-2",
+          "mb-8 flex w-full items-center",
+          collapsed ? "flex-col gap-3" : "justify-between gap-2",
         )}
       >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-xl font-extrabold text-brand-950">
-          S
-        </span>
-
-        {!collapsed && (
-          <span className="min-w-0">
-            <span className="block truncate text-xl font-bold tracking-tight text-white">
-              {APP_NAME}
-            </span>
-            <span className="block text-sm text-brand-200">
-              Workforce management
-            </span>
+        <Link
+          href="/dashboard"
+          onClick={onNavigate}
+          title={collapsed ? APP_NAME : undefined}
+          className={cn(
+            "flex min-h-12 min-w-0 items-center rounded-xl py-2",
+            collapsed ? "justify-center px-1" : "gap-3 px-2",
+          )}
+        >
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-xl font-extrabold text-brand-950">
+            S
           </span>
+
+          {!collapsed && (
+            <span className="min-w-0">
+              <span className="block truncate text-xl font-bold tracking-tight text-white">
+                {APP_NAME}
+              </span>
+              <span className="block text-sm text-brand-200">
+                Workforce management
+              </span>
+            </span>
+          )}
+        </Link>
+
+        {onToggleSidebar && (
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-brand-100 transition hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="size-5" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="size-5" aria-hidden="true" />
+            )}
+          </button>
         )}
-      </Link>
+      </div>
 
       <div className="flex w-full flex-1 flex-col gap-7">
         {GROUP_ORDER.map((group) => {

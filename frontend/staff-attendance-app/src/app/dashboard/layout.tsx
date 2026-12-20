@@ -70,7 +70,13 @@ export default function DashboardLayout({
         }`}
       >
         <div className="sticky top-0 h-screen overflow-y-auto">
-          <Sidebar role={me.role} collapsed={sidebarCollapsed} />
+          <Sidebar
+            role={me.role}
+            collapsed={sidebarCollapsed}
+            onToggleSidebar={() =>
+              setSidebarCollapsed((current) => !current)
+            }
+          />
         </div>
       </aside>
 
@@ -112,8 +118,6 @@ export default function DashboardLayout({
         <TopBar
           me={me}
           onOpenMenu={() => setMenuOpen(true)}
-          onToggleSidebar={() => setSidebarCollapsed((current) => !current)}
-          sidebarCollapsed={sidebarCollapsed}
         />
 
         <main className="w-full flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">

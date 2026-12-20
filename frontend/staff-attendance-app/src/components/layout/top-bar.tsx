@@ -1,33 +1,21 @@
 
 "use client";
 
-import {
-  LogOut,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
 import { useAuthStore } from "@/store/auth-store";
 import type { MeResponse } from "@/types/auth";
-import { Avatar } from "@/components/ui/avatar";
 import { logoutUser } from "@/services/auth";
 
 type TopBarProps = {
   me: MeResponse;
   onOpenMenu: () => void;
-  onToggleSidebar: () => void;
-  sidebarCollapsed: boolean;
 };
 
-export function TopBar({
-  me,
-  onOpenMenu,
-  onToggleSidebar,
-  sidebarCollapsed,
-}: TopBarProps) {
+export function TopBar({ me, onOpenMenu }: TopBarProps) {
   const router = useRouter();
   const logout = useAuthStore((state) => state.logout);
 
@@ -47,24 +35,9 @@ export function TopBar({
           type="button"
           onClick={onOpenMenu}
           aria-label="Open navigation menu"
-          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-brand-900 transition hover:bg-brand-50 focus-visible:outline-brand-500 lg:hidden"
+          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-brand-900 transition hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 lg:hidden"
         >
           <Menu className="size-5" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-expanded={!sidebarCollapsed}
-          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="hidden size-10 shrink-0 items-center justify-center rounded-lg text-brand-900 transition hover:bg-brand-50 focus-visible:outline-brand-500 lg:flex"
-        >
-          {sidebarCollapsed ? (
-            <PanelLeftOpen className="size-5" aria-hidden="true" />
-          ) : (
-            <PanelLeftClose className="size-5" aria-hidden="true" />
-          )}
         </button>
 
         <div className="min-w-0">
