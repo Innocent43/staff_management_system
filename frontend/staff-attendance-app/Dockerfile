@@ -2,7 +2,8 @@
 FROM node:22-alpine AS dependencies
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --fetch-retries=5 --fetch-timeout=300000
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --prefer-offline --no-audit --no-fund --fetch-retries=5 --fetch-timeout=600000
 
 FROM node:22-alpine AS builder
 WORKDIR /app

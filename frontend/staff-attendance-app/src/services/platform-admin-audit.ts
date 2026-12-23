@@ -18,3 +18,4 @@ export const getPlatformAuditLogs = (
     `/platform-admin/audit-logs/?${searchParams.toString()}`,
   );
 };
+

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { DM_Sans, DM_Serif_Display, Manrope } from "next/font/google";
 
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
@@ -8,25 +8,38 @@ import { AuthProvider } from "@/components/providers/auth-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { APP_NAME } from "@/lib/constants";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
   display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
+  display: "swap",
+});
+
+const dmSerif = DM_Serif_Display({
+  variable: "--font-dm-serif",
+  subsets: ["latin"],
+  weight: "400",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: {
-    default: APP_NAME,
+    default: `${APP_NAME} — Workforce management, made clear`,
     template: `%s | ${APP_NAME}`,
   },
   description:
-    "Manage your workforce, attendance, schedules and payroll in one place.",
+    "Manage employee attendance, people and workplaces with Staflo. See what's happening across your workforce from one clear workspace.",
+  openGraph: {
+    title: `${APP_NAME} — Workforce management, made clear`,
+    description:
+      "Manage employee attendance, people and workplaces with Staflo.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -35,7 +48,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={`${dmSans.variable} ${manrope.variable} ${dmSerif.variable}`}
     >
       <body className="min-h-screen flex flex-col">
         <AuthProvider>
